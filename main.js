@@ -1837,6 +1837,9 @@ export function updateCytoscapeEdgesCode(
       edgeExists.add(finalKey);
     }
   }
+
+  cy.resize();
+  cy.fit(undefined, 30);
 }
 
 window.showName = showName;
@@ -1967,6 +1970,9 @@ function setPerspectiveControlsVisible(isVisible) {
   const perspectiveControls = document.getElementById('cy-perspective-controls');
   if (!perspectiveControls) return;
   perspectiveControls.style.display = isVisible ? 'inline-flex' : 'none';
+  document
+    .querySelector('.graph-layout')
+    ?.classList.toggle('is-playing-back', !isVisible);
 }
 
 window.addEventListener('DOMContentLoaded', () => {

@@ -453,6 +453,15 @@ body {
   width: min(100%, 928px);
   margin-inline: auto;
 }
+.graph-layout.is-playing-back {
+  grid-template-columns: minmax(0, 600px) minmax(140px, 190px);
+}
+.graph-layout.is-playing-back .graph-center {
+  grid-column: 1;
+}
+.graph-layout.is-playing-back .color-square-panel {
+  grid-column: 2;
+}
 .graph-center {
   min-width: 0;
 }
@@ -472,6 +481,33 @@ body {
   margin: 12px 0 0;
 }
 
+@media (max-width: 1000px) {
+  body {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .graph-page {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+
+  .update-side-panel {
+    order: 1;
+    flex: 0 0 auto;
+    width: 100%;
+    height: auto;
+    max-height: min(45vh, 420px);
+  }
+
+  .graph-layout {
+    grid-template-columns: minmax(86px, 110px) minmax(0, 1fr) minmax(140px, 190px);
+  }
+
+  .graph-layout.is-playing-back {
+    grid-template-columns: minmax(0, 1fr) minmax(140px, 190px);
+  }
+}
 @media (max-width: 720px) {
   .graph-layout {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -502,6 +538,18 @@ body {
 
   .graph-container {
     height: clamp(220px, 45vh, 420px);
+  }
+
+  .graph-layout.is-playing-back {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .graph-layout.is-playing-back .graph-center {
+    grid-column: 1 / -1;
+  }
+
+  .graph-layout.is-playing-back .color-square-panel {
+    grid-column: 2;
   }
 }
 @media (max-width: 480px) {
