@@ -6,26 +6,46 @@ import {
   labels,
   assignPlaybackStepSquareLabel,
 } from './main.js';
+/**
+ * @class represents path between two vetices
+ */
 export class Path {
+  /**
+   * Counter used to generate unique identifiers for Path instances.
+   * @type {number}
+   * @static
+   */
   static gen_id = 0;
+  /**
+   * Creates a new Path instance.
+   *
+   * @param {*} start - Starting node of the path. Used for priority queue indexation.
+   * @param {*} end - Ending node of the path. Used for priority queue indexation.
+   */
   constructor(start, end) {
     this.node_p = null;
     this.node_p_star = null;
-    this.start = start;
-    this.end = end;
-    this.l = null;
-    this.r = null;
-    this.weight = Infinity;
-    this.L = [];
-    this.L_star = [];
-    this.R = [];
-    this.R_star = [];
-    this.id = Path.gen_id++;
+    this.start = start; // needed for priority queue indexation
+    this.end = end; // needed for priority queue indexation
+    this.l = null; // from text
+    this.r = null; // from text
+    this.weight = Infinity; // from text
+    this.L = []; // from text
+    this.L_star = []; // from text
+    this.R = []; // from text
+    this.R_star = []; // from text
+    this.id = Path.gen_id++; // needed for RBT
   }
 }
 function pathKey(p) {
   return _parsepath(p, p.start);
 }
+/**
+ *
+ * @param {*} result  - The input result to process.
+ * @param {*} startstring - The string to which the result is appended
+ * @returns
+ */
 export function _parsepath(result, startstring) {
   let pathstring = startstring;
 
@@ -36,6 +56,11 @@ export function _parsepath(result, startstring) {
 
   return pathstring;
 }
+/**
+ * returns edges from path for coloroing
+ * @param {*} path - path from which the edgesshould be extracted
+ * @returns list of edges
+ */
 function getEdgesFromPath(path) {
   let edges = [];
 
@@ -81,12 +106,21 @@ function comparePath(a, b) {
 
   return 0;
 }
-
+/**
+ * @class creates graph with vertices and paths
+ */
 export class Graph {
+  /**
+   * creates graph datastructures and initializes paths in steps
+   * 1. create shortest paths and edges
+   * 2. use locally shortest path properties to create other
+   *    locally shortest paths
+   * @param {*} vertices - Number of vertices.
+   * @param {*} matrix - initial edge matrix
+   */
   constructor(vertices, matrix = null) {
     this.V = vertices;
 
-    console.log('yes');
     this.p_list = Array.from({ length: vertices }, () =>
       Array.from({ length: vertices }, () => new MinPriorityQueue((path) => path.weight))
     );
@@ -94,13 +128,14 @@ export class Graph {
     this.p_star_list = Array.from({ length: vertices }, () =>
       Array.from({ length: vertices }, () => new MinPriorityQueue((path) => path.weight))
     );
+    /* since path can be created two times eg <1, 2>.<3> and <1>.
+    <2,3> RBT controlls so it is not added twice */
     this.p_star_list_duplicate_check = Array.from({ length: vertices }, () =>
       Array.from({ length: vertices }, () => new RBTree(comparePath))
     );
     this.savedStates = [];
     if (matrix) {
       this.initializeFromMatrix(matrix);
-      //this.initializeLocallyShortestPaths();
     }
     changeSquareAppearance(0, 'Najkratšie cesty', '#999');
     changeSquareAppearance(1, 'Lokálne najkratšie cesty', '#FF851B');
@@ -121,6 +156,10 @@ export class Graph {
 
     return incoming;
   }
+  /**
+   * initialize shortest paths and edges
+   * @param {*} matrix -edge matrix
+   */
   initializeFromMatrix(matrix) {
     const n = this.V;
     this.edgeMatrix = matrix.map((row) => [...row]);
@@ -164,7 +203,9 @@ export class Graph {
     }
 
     console.log('dist:', dist);
-
+    /* also checks if there are duplicates in 
+       shortest paths due to conditions from text
+    */
     this.checkUniqueShortestPaths(edges);
 
     // Build Path objects
@@ -236,7 +277,7 @@ export class Graph {
 
         path.l = pathTable[i][b];
         path.r = pathTable[a][j];
-        if (!this.hasDuplicate(this.p_star_list_duplicate_check[i][j], path.l, path.r)) {
+        if (!this._hasDuplicate(this.p_star_list_duplicate_check[i][j], path.l, path.r)) {
           this.p_star_list_duplicate_check[i][j].insert({ l: path.l, r: path.r });
           console.log('no duplicate');
         }
@@ -251,10 +292,13 @@ export class Graph {
         }
       }
     }
-    console.log('rbt');
     console.log(this.p_star_list_duplicate_check);
-    this.initializeLocallyShortestPaths(dist, this.createIncomingEdges(dist));
+    this.initializeLocallyShortestPaths();
   }
+  /**
+   * checks if shortest paths are unique
+   * @param {*} matrix
+   */
   checkUniqueShortestPaths(matrix) {
     const n = matrix.length;
 
@@ -306,7 +350,10 @@ export class Graph {
       }
     }
   }
-  initializeLocallyShortestPaths(outgoingEdges, incomingEdges) {
+  /**
+   * initializes other locally shortest paths from shortest paths
+   */
+  initializeLocallyShortestPaths() {
     for (let i = 0; i < this.V; i++) {
       for (let j = 0; j < this.V; j++) {
         if (i === j) continue;
@@ -335,7 +382,7 @@ export class Graph {
           const pq = this.p_list[xb.start][j];
 
           if (
-            !this.hasDuplicate(this.p_star_list_duplicate_check[xb.start][j], newPath.l, newPath.r)
+            !this._hasDuplicate(this.p_star_list_duplicate_check[xb.start][j], newPath.l, newPath.r)
           ) {
             pq.enqueue(newPath);
 
@@ -367,7 +414,7 @@ export class Graph {
           const pq = this.p_list[i][ay.end];
 
           if (
-            !this.hasDuplicate(this.p_star_list_duplicate_check[i][ay.end], newPath.l, newPath.r)
+            !this._hasDuplicate(this.p_star_list_duplicate_check[i][ay.end], newPath.l, newPath.r)
           ) {
             pq.enqueue(newPath);
             this.p_star_list_duplicate_check[i][ay.end].insert({
@@ -381,8 +428,8 @@ export class Graph {
       }
     }
   }
-
-  hasDuplicate(tree, l, r) {
+  /* each path can be identified by l and r*/
+  _hasDuplicate(tree, l, r) {
     const key = {
       l: l,
       r: r,
@@ -504,11 +551,7 @@ export class Graph {
     assignPlaybackStepSquareLabel(
       stepLabelCount,
       'cleanup',
-      'Najkratšie cesty',
-      'Lokálne najkratšie cesty',
       'Jednovrcholová cesta v rade',
-      '#999',
-      '#FF851B',
       'green',
       false,
       false,
@@ -530,11 +573,7 @@ export class Graph {
       assignPlaybackStepSquareLabel(
         stepLabelCount,
         'cleanup',
-        'Najkratšie cesty',
-        'Lokálne najkratšie cesty',
         'Odstránená cesta z radu',
-        '#999',
-        '#FF851B',
         'red',
         false,
         false,
@@ -562,11 +601,7 @@ export class Graph {
         assignPlaybackStepSquareLabel(
           stepLabelCount,
           'cleanup',
-          'Najkratšie cesty',
-          'Lokálne najkratšie cesty',
           'Nájdená cesta pridaná do radu',
-          '#999',
-          '#FF851B',
           'green',
           false,
           false,
@@ -604,11 +639,7 @@ export class Graph {
           assignPlaybackStepSquareLabel(
             stepLabelCount,
             'cleanup',
-            'Najkratšie cesty',
-            'Lokálne najkratšie cesty',
             'Odstránená cesta',
-            '#999',
-            '#FF851B',
             'red',
             false,
             false,
@@ -631,11 +662,7 @@ export class Graph {
             assignPlaybackStepSquareLabel(
               stepLabelCount,
               'cleanup',
-              'Najkratšie cesty',
-              'Lokálne najkratšie cesty',
               'Odstránená cesta',
-              '#999',
-              '#FF851B',
               'red',
               false,
               false,
@@ -663,11 +690,7 @@ export class Graph {
             assignPlaybackStepSquareLabel(
               stepLabelCount,
               'cleanup',
-              'Najkratšie cesty',
-              'Lokálne najkratšie cesty',
               'Odstránená cesta',
-              '#999',
-              '#FF851B',
               'red',
               false,
               false,
@@ -714,11 +737,7 @@ export class Graph {
               assignPlaybackStepSquareLabel(
                 stepLabelCount,
                 'cleanup',
-                'Najkratšie cesty',
-                'Lokálne najkratšie cesty',
                 'Odstránená cesta',
-                '#999',
-                '#FF851B',
                 'red',
                 false,
                 false,
@@ -746,11 +765,7 @@ export class Graph {
               assignPlaybackStepSquareLabel(
                 stepLabelCount,
                 'cleanup',
-                'Najkratšie cesty',
-                'Lokálne najkratšie cesty',
                 'Odstránená cesta',
-                '#999',
-                '#FF851B',
                 'red',
                 false,
                 false,
@@ -839,11 +854,7 @@ export class Graph {
         assignPlaybackStepSquareLabel(
           phaseOneCounter++,
           'fixup-1',
-          'Najkratšie cesty',
-          'Lokálne najkratšie cesty',
           'Vytvorená hrana',
-          '#999',
-          '#FF851B',
           'green',
           false,
           false,
@@ -861,11 +872,7 @@ export class Graph {
         assignPlaybackStepSquareLabel(
           phaseOneCounter++,
           'fixup-1',
-          'Najkratšie cesty',
-          'Lokálne najkratšie cesty',
           'Vytvorená hrana',
-          '#999',
-          '#FF851B',
           'green',
           false,
           false,
@@ -884,11 +891,7 @@ export class Graph {
         assignPlaybackStepSquareLabel(
           phaseOneCounter++,
           'fixup-1',
-          'Najkratšie cesty',
-          'Lokálne najkratšie cesty',
           'Vytvorená hrana',
-          '#999',
-          '#FF851B',
           'green',
           false,
           false,
@@ -907,11 +910,7 @@ export class Graph {
         assignPlaybackStepSquareLabel(
           phaseOneCounter++,
           'fixup-1',
-          'Najkratšie cesty',
-          'Lokálne najkratšie cesty',
           'Vytvorená hrana',
-          '#999',
-          '#FF851B',
           'green',
           false,
           false,
@@ -928,11 +927,7 @@ export class Graph {
         assignPlaybackStepSquareLabel(
           phaseOneCounter++,
           'fixup-1',
-          'Najkratšie cesty',
-          'Lokálne najkratšie cesty',
           'Vytvorená hrana',
-          '#999',
-          '#FF851B',
           'green',
           false,
           false,
@@ -970,11 +965,7 @@ export class Graph {
         assignPlaybackStepSquareLabel(
           phaseOneCounter++,
           'fixup-1',
-          'Najkratšie cesty',
-          'Lokálne najkratšie cesty',
           'Vytvorená hrana',
-          '#999',
-          '#FF851B',
           'green',
           false,
           false,
@@ -991,11 +982,7 @@ export class Graph {
         assignPlaybackStepSquareLabel(
           phaseOneCounter++,
           'fixup-1',
-          'Najkratšie cesty',
-          'Lokálne najkratšie cesty',
           'Vytvorená hrana',
-          '#999',
-          '#FF851B',
           'green',
           false,
           false,
@@ -1015,11 +1002,7 @@ export class Graph {
         assignPlaybackStepSquareLabel(
           phaseOneCounter++,
           'fixup-1',
-          'Najkratšie cesty',
-          'Lokálne najkratšie cesty',
           'Vytvorená hrana',
-          '#999',
-          '#FF851B',
           'green',
           false,
           false,
@@ -1038,11 +1021,7 @@ export class Graph {
         assignPlaybackStepSquareLabel(
           phaseOneCounter++,
           'fixup-1',
-          'Najkratšie cesty',
-          'Lokálne najkratšie cesty',
           'Vytvorená hrana',
-          '#999',
-          '#FF851B',
           'green',
           false,
           false,
@@ -1059,11 +1038,7 @@ export class Graph {
         assignPlaybackStepSquareLabel(
           phaseOneCounter++,
           'fixup-1',
-          'Najkratšie cesty',
-          'Lokálne najkratšie cesty',
           'Vytvorená hrana',
-          '#999',
-          '#FF851B',
           'green',
           false,
           false,
@@ -1112,11 +1087,7 @@ export class Graph {
         assignPlaybackStepSquareLabel(
           phaseTwoCounter++,
           'fixup-2',
-          'Najkratšie cesty',
-          'Lokálne najkratšie cesty',
           'Cesty v rade H',
-          '#999',
-          '#FF851B',
           'green',
           false,
           false,
@@ -1153,11 +1124,7 @@ export class Graph {
       assignPlaybackStepSquareLabel(
         stepcounter,
         'fixup-3',
-        'Najkratšie cesty',
-        'Lokálne najkratšie cesty',
         'cesty s pridaným predĺžením',
-        '#999',
-        '#FF851B',
         'green',
         false,
         false,
@@ -1187,11 +1154,7 @@ export class Graph {
         assignPlaybackStepSquareLabel(
           stepcounter,
           'fixup-3',
-          'Najkratšie cesty',
-          'Lokálne najkratšie cesty',
           'Novoobjavená najkratšia cesta',
-          '#999',
-          '#FF851B',
           'green',
           false,
           false,
@@ -1211,11 +1174,7 @@ export class Graph {
           assignPlaybackStepSquareLabel(
             stepcounter,
             'fixup-3',
-            'Najkratšie cesty',
-            'Lokálne najkratšie cesty',
             'Cesta s pridaným predĺžením',
-            '#999',
-            '#FF851B',
             'blue',
             false,
             false,
@@ -1237,11 +1196,7 @@ export class Graph {
           assignPlaybackStepSquareLabel(
             stepcounter,
             'fixup-3',
-            'Najkratšie cesty',
-            'Lokálne najkratšie cesty',
             'Cesta s pridaným predĺžením',
-            '#999',
-            '#FF851B',
             'blue',
             false,
             false,
@@ -1283,11 +1238,7 @@ export class Graph {
           assignPlaybackStepSquareLabel(
             stepcounter,
             'fixup-3',
-            'Najkratšie cesty',
-            'Lokálne najkratšie cesty',
             'Nová Cesta',
-            '#999',
-            '#FF851B',
             'green',
             false,
             false,
@@ -1311,11 +1262,7 @@ export class Graph {
           assignPlaybackStepSquareLabel(
             stepcounter,
             'fixup-3',
-            'Najkratšie cesty',
-            'Lokálne najkratšie cesty',
             'Nová Cesta',
-            '#999',
-            '#FF851B',
             'green',
             false,
             false,
@@ -1335,7 +1282,7 @@ export class Graph {
             ])
           );
           if (
-            this.hasDuplicate(
+            this._hasDuplicate(
               this.p_star_list_duplicate_check[path_new_xy.start][path_new_xy.end],
               path_new_xy.l,
               path_new_xy.r
@@ -1404,7 +1351,7 @@ export class Graph {
           path_x_new_y.r = path_a_new_y;
 
           if (
-            this.hasDuplicate(
+            this._hasDuplicate(
               this.p_star_list_duplicate_check[path_x_new_y.start][path_x_new_y.end],
               path_x_new_y.l,
               path_x_new_y.r
@@ -1422,11 +1369,7 @@ export class Graph {
           assignPlaybackStepSquareLabel(
             stepcounter,
             'fixup-3',
-            'Najkratšie cesty',
-            'Lokálne najkratšie cesty',
             'Nová Cesta',
-            '#999',
-            '#FF851B',
             'green',
             false,
             false,
@@ -1454,11 +1397,7 @@ export class Graph {
           assignPlaybackStepSquareLabel(
             stepcounter,
             'fixup-3',
-            'Najkratšie cesty',
-            'Lokálne najkratšie cesty',
             'Nová Cesta',
-            '#999',
-            '#FF851B',
             'green',
             false,
             false,

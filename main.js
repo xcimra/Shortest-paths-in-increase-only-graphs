@@ -288,60 +288,57 @@ function normalizeSquarePhase(phase = 'cleanup') {
 
   return null;
 }
+/**
+ * saves state of Legend
+ * @param {*} stepValue -current step numeber
+ * @param {*} phase -cleanup or fixup-1,fixup-2,fixup-3
+ * @param {*} labelC -additional label
+ * @param {*} LabelD -additional label
+ * @param {*} colorC -additional labelC color (labelD is always blue)
+ * @param {*} hiddenA -hides LabelA
+ * @param {*} hiddenB -hides LabelB
+ * @param {*} hiddenC -hides LabelC
+ * @param {*} hiddenD -hides LabelD
 
+ * @returns
+ */
 export function assignPlaybackStepSquareLabel(
   stepValue,
   phase,
-  LabelA,
-  labelB,
   labelC,
-  colorA,
-  colorB,
   colorC,
   hiddenA = false,
   hiddenB = false,
   hiddenC = false,
   hiddenD = true,
-  LabelD = null
+  labelD = null
 ) {
   let index = Number(stepValue);
   let resolvedPhase = normalizeSquarePhase(phase) ?? 'cleanup';
-  let labelAValue = LabelA;
-  let labelBValue = labelB;
-  let labelCValue = labelC;
-
-  let colorAValue = colorA;
-  let colorBValue = colorB;
-  let colorCValue = colorC;
-
-  let hiddenAValue = hiddenA;
-  let hiddenBValue = hiddenB;
-  let hiddenCValue = hiddenC;
-  let hiddenDValue = hiddenD;
 
   if (!Number.isInteger(index) || index < 0) return squarePhaseStates;
   if (!squarePhaseStates[resolvedPhase]) squarePhaseStates[resolvedPhase] = [];
 
   const state = [
     {
-      label: typeof labelAValue === 'string' ? labelAValue : '',
-      color: typeof colorAValue === 'string' ? colorAValue : '#999',
-      hidden: !!hiddenAValue,
+      label: 'Najkratšie cesty',
+      color: '#999',
+      hidden: !!hiddenA,
     },
     {
-      label: typeof labelBValue === 'string' ? labelBValue : '',
-      color: typeof colorBValue === 'string' ? colorBValue : '#999',
-      hidden: !!hiddenBValue,
+      label: 'Lokálne najkratšie cesty',
+      color: '#FF851B',
+      hidden: !!hiddenB,
     },
     {
-      label: typeof labelCValue === 'string' ? labelCValue : '',
-      color: typeof colorCValue === 'string' ? colorCValue : '#999',
-      hidden: !!hiddenCValue,
+      label: typeof labelC === 'string' ? labelC : '',
+      color: typeof colorC === 'string' ? colorC : '#999',
+      hidden: !!hiddenC,
     },
     {
-      label: LabelD === null ? 'Cesta s predĺžením' : LabelD,
+      label: labelD === null ? 'Cesta s predĺžením' : labelD,
       color: 'blue',
-      hidden: !!hiddenDValue,
+      hidden: !!hiddenD,
     },
   ];
 
@@ -352,7 +349,14 @@ export function assignPlaybackStepSquareLabel(
   saveSquareLabelState(index, state, resolvedPhase);
   return state;
 }
-
+/**
+ * helper function of assignPlaybackStepSquareLabel changes appearance one square in legend
+ * @param {*} index -number of square
+ * @param {*} label -new label
+ * @param {*} color -new color
+ * @param {*} hidden - if the square is supposed to be hidden
+ * @returns
+ */
 export function changeSquareAppearance(index, label, color, hidden = false) {
   const squareIndex = Number(index);
   const square = squareData[squareIndex];
@@ -1970,9 +1974,7 @@ function setPerspectiveControlsVisible(isVisible) {
   const perspectiveControls = document.getElementById('cy-perspective-controls');
   if (!perspectiveControls) return;
   perspectiveControls.style.display = isVisible ? 'inline-flex' : 'none';
-  document
-    .querySelector('.graph-layout')
-    ?.classList.toggle('is-playing-back', !isVisible);
+  document.querySelector('.graph-layout')?.classList.toggle('is-playing-back', !isVisible);
 }
 
 window.addEventListener('DOMContentLoaded', () => {
