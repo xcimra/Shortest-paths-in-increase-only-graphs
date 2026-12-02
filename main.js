@@ -10,6 +10,11 @@ let node1;
 let numVertices = null;
 let queueMode;
 let edge_matrix = null;
+/**
+ * Checks that a graph exists and that an input is a positive integer.
+ * @param {*} input - value to validate
+ * @returns {boolean}
+ */
 export function checkinput(input) {
   if (graph == null) {
     alert('zadajte najprv počet vrcholov');
@@ -26,6 +31,10 @@ export function checkinput(input) {
   return true;
 }
 
+/**
+ * Prompts the user to enter outgoing edges for every graph vertex.
+ * @returns {number[][]}
+ */
 function promptManualEdges() {
   console.log('promptManualEdges called');
   const matrix = Array.from({ length: numVertices }, () => Array(numVertices).fill(Infinity));
@@ -59,6 +68,10 @@ function promptManualEdges() {
 
   return matrix;
 }
+/**
+ * Shows a custom dialog and resolves with the entered vertex count.
+ * @returns {Promise<number|null>}
+ */
 function promptNumVertices() {
   return new Promise((resolve) => {
     const overlay = document.createElement('div');
@@ -130,6 +143,10 @@ function promptNumVertices() {
   });
 }
 
+/**
+ * Shows the initial dialog for choosing example or manual graph creation.
+ * @returns {Promise<boolean>}
+ */
 function showInitialModePopup() {
   console.log('showInitialModePopup called');
   return new Promise((resolve) => {
@@ -206,6 +223,11 @@ function showInitialModePopup() {
       sizeButtons.style.gap = '10px';
       sizeButtons.style.flexWrap = 'wrap';
 
+/**
+       * Builds a sample weighted adjacency matrix for the requested graph size.
+       * @param {*} size - number of vertices
+       * @returns {number[][]}
+       */
       const buildExampleMatrix = (size) => {
         const matrix = Array.from({ length: size }, () => Array(size).fill(Infinity));
         for (let i = 0; i < size; i++) {
@@ -276,6 +298,11 @@ const squarePhaseStates = {
   'fixup-3': [],
 };
 
+/**
+ * Normalizes a cleanup or fixup phase name to a valid square-state key.
+ * @param {*} phase - phase name supplied by playback
+ * @returns {string|null}
+ */
 function normalizeSquarePhase(phase = 'cleanup') {
   if (phase == null || phase === '') return 'cleanup';
 
@@ -357,6 +384,14 @@ export function assignPlaybackStepSquareLabel(
  * @param {*} hidden - if the square is supposed to be hidden
  * @returns
  */
+/**
+ * Changes the label, color, and visibility of one legend square.
+ * @param {*} index - zero-based square index
+ * @param {*} label - new square label
+ * @param {*} color - new square color
+ * @param {*} hidden - whether the square is hidden
+ * @returns {void}
+ */
 export function changeSquareAppearance(index, label, color, hidden = false) {
   const squareIndex = Number(index);
   const square = squareData[squareIndex];
@@ -382,6 +417,13 @@ export function changeSquareAppearance(index, label, color, hidden = false) {
   row.style.display = hidden ? 'none' : 'flex';
 }
 
+/**
+ * Saves the current or supplied legend state for a playback step.
+ * @param {*} stepNumber - zero-based step number
+ * @param {*} stateOverride - optional complete square-state array
+ * @param {*} phase - optional playback phase
+ * @returns {Array}
+ */
 export function saveSquareLabelState(stepNumber, stateOverride = null, phase = null) {
   const index = Number(stepNumber);
   if (!Number.isInteger(index) || index < 0) return squareLabelSnapshots;
@@ -405,6 +447,13 @@ export function saveSquareLabelState(stepNumber, stateOverride = null, phase = n
   return squareLabelSnapshots;
 }
 
+/**
+ * Restores the legend labels and colors for a playback step and applies them to the panel.
+ * @param {*} playbackLabels - array of labels associated with the playback step
+ * @param {*} stepNumber - zero-based step number
+ * @param {*} phase - playback phase such as cleanup or fixup-1
+ * @returns {Array}
+ */
 export function drawSquareLabelsFromPlayback(
   playbackLabels = [],
   stepNumber = 0,
@@ -449,6 +498,10 @@ export function drawSquareLabelsFromPlayback(
   return playbackLabels;
 }
 
+/**
+ * Creates the legend rows in the color-square panel.
+ * @returns {void}
+ */
 function initSquarePanel() {
   const panel = document.getElementById('color-square-panel');
   if (!panel) return;
@@ -493,6 +546,13 @@ window.addEventListener('DOMContentLoaded', () => {
   window.modifyPlaybackStepLabel = modifyPlaybackStepLabel;
 });
 
+/**
+ * Replaces the label stored for a playback step.
+ * @param {*} labels - array of playback labels
+ * @param {*} stepNumber - zero-based step number
+ * @param {*} newLabel - replacement label
+ * @returns {Array}
+ */
 export function modifyPlaybackStepLabel(labels, stepNumber, newLabel) {
   if (!Array.isArray(labels)) return [];
 
@@ -504,6 +564,11 @@ export function modifyPlaybackStepLabel(labels, stepNumber, newLabel) {
   return labels;
 }
 
+/**
+ * Builds the display label for a playback step.
+ * @param {*} options - object containing phase, index, and isActive
+ * @returns {string}
+ */
 export function buildPlaybackStepLabel({ phase, index, isActive = false }) {
   const phaseKey = phase?.key ?? 'cleanup';
   const phaseNumber = phaseKey.startsWith('fixup-') ? Number(phaseKey.split('-')[1]) : null;
@@ -521,12 +586,20 @@ export function buildPlaybackStepLabel({ phase, index, isActive = false }) {
   return `${phaseName} – krok ${stepIndex}`;
 }
 
+/**
+ * Clears update selections and restores the main graph perspective.
+ * @returns {void}
+ */
 function restoreMainGraphPerspective() {
   if (updateCardsApp?.updates) {
     updateCardsApp.updates.forEach((update) => {
       update.selected = null;
     });
   }
+
+  document.getElementById('playback-workspace')?.classList.add('is-hidden');
+  const targetElement = document.getElementById('playback-target');
+  if (targetElement) targetElement.textContent = '';
 
   cyPerspective = 'graph';
   setPerspectiveControlsVisible(true);
@@ -587,6 +660,9 @@ const updateCardsApp = Vue.createApp({
     selectPhase(update, phase) {
       update.selected = phase.key;
       setPerspectiveControlsVisible(false);
+      const targetElement = document.getElementById('playback-target');
+      if (targetElement) targetElement.textContent = this.getPhaseGoal(update, phase);
+      document.getElementById('playback-workspace')?.classList.remove('is-hidden');
       if (phase.key === 'cleanup') {
         updateCytoscapeEdgesCode(update.cleanupSnapshot, null, update.cleanupOriginal);
         changeSquareAppearance(0, 'Najkratšie cesty', '#999');
@@ -633,6 +709,20 @@ const updateCardsApp = Vue.createApp({
         );
       }
     },
+    getPhaseGoal(update, phase) {
+      switch (phase.key) {
+        case 'cleanup':
+          return `Odstránenie všetkých ciest obsahujúcich vrchol ${update.vertex}`;
+        case 'fixup-1':
+          return `Nastavenie všetkých hrán obsahujúcich vrchol ${update.vertex}`;
+        case 'fixup-2':
+          return 'Zostavenie prioritného radu H s najkratšími cestami medzi každou dvojicou vrcholov';
+        case 'fixup-3':
+          return 'Doplnenie lokálne najkratších a najkratších ciest';
+        default:
+          return '';
+      }
+    },
     goBack() {
       this.updates.forEach((update) => {
         update.selected = null;
@@ -666,22 +756,7 @@ const updateCardsApp = Vue.createApp({
         if (phaseLabels[index] === undefined) phaseLabels[index] = step;
         steps[index] = phaseLabels[index];
       });
-      let goal = '';
-      switch (phase.key) {
-        case 'cleanup':
-          goal = `Odstránenie všetkých ciest obsahujúcich vrchol ${update.vertex}`;
-          break;
-        case 'fixup-1':
-          goal = `Nastavenie všetkých hrán obsahujúcich vrchol ${update.vertex}`;
-          break;
-        case 'fixup-2':
-          goal =
-            'Zostavenie prioritného radu H s najkratšími cestami medzi každou dvojicou vrcholov';
-          break;
-        case 'fixup-3':
-          goal = 'Doplnenie lokálne najkratších a najkratších ciest';
-          break;
-      }
+      const goal = this.getPhaseGoal(update, phase);
       setPerspectiveControlsVisible(false);
       drawSquareLabelsFromPlayback(labels, this.currentStep, phase.key);
       this.player = {
@@ -796,6 +871,14 @@ document.addEventListener('click', (event) => {
   }
 });
 
+/**
+ * Calculates Cytoscape geometry for a path represented as a self-loop.
+ * @param {*} source - source vertex index
+ * @param {*} target - target vertex index
+ * @param {*} index - loop occurrence index
+ * @param {*} total - total number of loops
+ * @returns {Object}
+ */
 function getLoopGeometry(source, target, index, total) {
   if (source !== target) return {};
 
@@ -806,6 +889,12 @@ function getLoopGeometry(source, target, index, total) {
   };
 }
 
+/**
+ * Creates a priority-queue card containing paths and their details.
+ * @param {*} paths - paths shown in the card
+ * @param {*} id - identifier used for the card
+ * @returns {void}
+ */
 function addPaths(paths, id) {
   const panel = document.getElementById('panel');
 
@@ -862,6 +951,10 @@ function addPaths(paths, id) {
 
   panel.appendChild(card);
 }
+/**
+ * Creates controls for switching between shortest and locally shortest queues.
+ * @returns {void}
+ */
 function createRadioButtons() {
   const panel = document.getElementById('panel');
 
@@ -903,6 +996,10 @@ function createRadioButtons() {
 
   panel.appendChild(controls);
 }
+/**
+ * Rebuilds the panel containing shortest-path queues.
+ * @returns {void}
+ */
 function resetShortestQueues() {
   document.getElementById('panel').innerHTML = '';
   createRadioButtons();
@@ -915,6 +1012,10 @@ function resetShortestQueues() {
     }
   }
 }
+/**
+ * Rebuilds the panel containing locally shortest-path queues.
+ * @returns {void}
+ */
 function resetLocallyShortestQueues() {
   document.getElementById('panel').style.display = 'none';
   document.getElementById('panel').innerHTML = '';
@@ -949,6 +1050,10 @@ function resetLocallyShortestQueues() {
 
 const tooltip = document.getElementById('path-tooltip');
 
+/**
+ * Creates a new graph from an example or manually entered edges.
+ * @returns {Promise<void>}
+ */
 async function showName() {
   console.log('showName called');
   const previousNumVertices = numVertices;
@@ -1215,6 +1320,12 @@ async function showName() {
   changeSquareAppearance(1, 'Lokálne najkratšie cesty', '#FF851B', false);
 }
 
+/**
+ * Calculates and displays the distance between two graph vertices.
+ * @param {*} x - one-based start vertex
+ * @param {*} y - one-based end vertex
+ * @returns {void}
+ */
 function getdistance(x, y) {
   if (!checkinput(x) || !checkinput(y)) {
     return;
@@ -1233,6 +1344,11 @@ function getdistance(x, y) {
   );
 }
 
+/**
+ * Replaces the vertex dialog form with a result message.
+ * @param {*} message - result text to display
+ * @returns {void}
+ */
 function showVertexResult(message) {
   document.querySelector('.vertex-dialog-kicker').hidden = true;
   document.querySelector('.vertex-dialog-fields').hidden = true;
@@ -1242,6 +1358,11 @@ function showVertexResult(message) {
 
 let pendingVertexCallback = null;
 
+/**
+ * Opens the dialog for entering start and end vertices.
+ * @param {*} callback - function to call after valid input
+ * @returns {void}
+ */
 function askForVertices(callback) {
   if (graph === null) {
     alert('zadajte najprv počet vrcholov');
@@ -1268,6 +1389,12 @@ function askForVertices(callback) {
   startInput.focus();
 }
 
+/**
+ * Finds and displays a path between two graph vertices.
+ * @param {*} x - one-based start vertex
+ * @param {*} y - one-based end vertex
+ * @returns {void}
+ */
 function getpath(x, y) {
   if (!checkinput(x) || !checkinput(y)) {
     return;
@@ -1290,10 +1417,21 @@ function getpath(x, y) {
   showVertexResult(`Cesta medzi vrcholmi ${x + 1} a ${y + 1} vedie cez vrcholy ${pathstring}.`);
 }
 
+/**
+ * Adds a graph update card for a modified vertex.
+ * @param {*} vertex - zero-based updated vertex
+ * @returns {void}
+ */
 function addUpdateCards(vertex) {
   updateCardsApp.addUpdate(vertex);
 }
 
+/**
+ * Finds an edge whose weight would decrease during an update.
+ * @param {*} vertex - zero-based vertex being updated
+ * @param {*} weights - incoming and outgoing weight arrays
+ * @returns {Object|null}
+ */
 function findWeightDecrease(vertex, weights) {
   const [outgoingWeights, incomingWeights] = weights;
 
@@ -1320,6 +1458,10 @@ function findWeightDecrease(vertex, weights) {
 
 let pendingUpdateMode = null;
 
+/**
+ * Opens and initializes the graph-update dialog.
+ * @returns {void}
+ */
 function openUpdateDialog() {
   if (graph === null) {
     alert('zadajte najprv počet vrcholov');
@@ -1347,6 +1489,11 @@ function openUpdateDialog() {
   document.getElementById('update-dialog').showModal();
 }
 
+/**
+ * Switches the update dialog to vector or selected-edge mode.
+ * @param {*} mode - update mode: vektor or hrana
+ * @returns {void}
+ */
 function selectUpdateMode(mode) {
   pendingUpdateMode = mode;
   currentMode = mode;
@@ -1362,6 +1509,13 @@ function selectUpdateMode(mode) {
   document.getElementById('update-vertex').focus();
 }
 
+/**
+ * Validates and applies an increase-only graph update.
+ * @param {*} v - one-based vertex to update
+ * @param {*} win - incoming or edge weight update input
+ * @param {*} wout - outgoing or edge weight update input
+ * @returns {boolean}
+ */
 function doupdate(v, win, wout) {
   if (!checkinput(v)) {
     return false;
@@ -1434,6 +1588,11 @@ function doupdate(v, win, wout) {
       resultOut[v_start] = 0;
     }
   } else {
+/**
+     * Parses a comma-separated list of graph weight values.
+     * @param {*} str - comma-separated weight text
+     * @returns {number[]|null}
+     */
     const parseArray = (str) => {
       try {
         // error
@@ -1479,6 +1638,12 @@ function doupdate(v, win, wout) {
   return true;
 }
 
+/**
+ * Checks whether a path is currently present in a queue.
+ * @param {*} path - path to find
+ * @param {*} queue - queue to search
+ * @returns {boolean}
+ */
 function isPathInQueue(path, queue) {
   if (!path || !queue || queue.isEmpty()) return false;
 
@@ -1495,6 +1660,12 @@ function isPathInQueue(path, queue) {
   return found;
 }
 
+/**
+ * Returns the visual color assigned to a path edge.
+ * @param {*} graph - graph containing the path
+ * @param {*} path - path to inspect
+ * @returns {string}
+ */
 function getPathEdgeColor(graph, path) {
   if (!graph || !path) return '#999';
 
@@ -1503,11 +1674,23 @@ function getPathEdgeColor(graph, path) {
   return inStarList ? '#999' : '#FF851B';
 }
 
+/**
+ * Clones and stores a graph state for playback or later restoration.
+ * @param {*} sourceGraph - graph to snapshot
+ * @param {*} paths - paths to highlight in the snapshot
+ * @param {*} colors - path-to-color mapping
+ * @returns {Object|null}
+ */
 export function saveGraphState(sourceGraph = graph, paths = [], colors = new Map()) {
   if (!sourceGraph) return null;
 
   const snapshotGraph = sourceGraph.clone();
 
+/**
+   * Creates a stable string signature for a path and its right chain.
+   * @param {*} path - path object to identify
+   * @returns {string}
+   */
   const pathSignature = (path) => {
     if (!path) return '';
     let signature = `${path.start}-${path.end}`;
@@ -1519,6 +1702,11 @@ export function saveGraphState(sourceGraph = graph, paths = [], colors = new Map
     return signature;
   };
 
+/**
+   * Maps a live path to the matching path in a cloned snapshot graph.
+   * @param {*} path - path from the live graph
+   * @returns {Object|null}
+   */
   const mapPathToSnapshot = (path) => {
     if (!path) return null;
 
@@ -1565,6 +1753,11 @@ export function saveGraphState(sourceGraph = graph, paths = [], colors = new Map
   return savedState;
 }
 
+/**
+ * Renders a previously saved graph state in Cytoscape.
+ * @param {*} savedState - saved graph snapshot
+ * @returns {void}
+ */
 export function renderSavedGraphState(savedState) {
   if (!savedState?.graph) return;
 
@@ -1579,6 +1772,11 @@ export function renderSavedGraphState(savedState) {
   );
 }
 
+/**
+ * Redraws all graph or edge-perspective edges in Cytoscape.
+ * @param {*} graph - graph whose edges should be drawn
+ * @returns {void}
+ */
 function updateCytoscapeEdges(graph) {
   if (!cy) return;
 
@@ -1660,6 +1858,17 @@ function updateCytoscapeEdges(graph) {
   cy.resize();
   cy.fit();
 }
+/**
+ * Redraws Cytoscape edges for one algorithm playback state, including graph, added, removed, and extra edges.
+ * @param {*} graph - graph snapshot to render
+ * @param {*} colorMap - optional edge or vertex color mapping
+ * @param {*} originalGraph - optional graph before a change
+ * @param {*} highlightMode - optional playback highlight mode
+ * @param {*} baselineGraph - optional graph used to detect newly highlighted paths
+ * @param {*} additionalPaths - paths that should be added explicitly
+ * @param {*} pathColors - path-signature to color mapping
+ * @returns {void}
+ */
 export function updateCytoscapeEdgesCode(
   graph,
   colorMap,
@@ -1706,6 +1915,11 @@ export function updateCytoscapeEdgesCode(
     }
   }
 
+/**
+   * Returns an explicit playback color for a path from the supplied color map.
+   * @param {*} path - path whose color is requested
+   * @returns {string|null}
+   */
   const getPathColor = (path) => {
     const key = pathSignature(path);
     if (typeof pathColors === 'function') return pathColors(path);
@@ -1970,6 +2184,11 @@ window.addEventListener('resize', () => {
 let currentMode = null;
 let cyPerspective = 'graph';
 
+/**
+ * Shows or hides the graph/edge perspective controls.
+ * @param {*} isVisible - whether controls are visible
+ * @returns {void}
+ */
 function setPerspectiveControlsVisible(isVisible) {
   const perspectiveControls = document.getElementById('cy-perspective-controls');
   if (!perspectiveControls) return;
