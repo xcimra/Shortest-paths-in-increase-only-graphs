@@ -6,6 +6,7 @@ import {
   labels,
   assignPlaybackStepSquareLabel,
 } from './main.js';
+import { parsePath } from './utils.js';
 /**
  * @class represents path between two vetices
  */
@@ -37,25 +38,7 @@ export class Path {
     this.id = Path.gen_id++; // needed for RBT
   }
 }
-function pathKey(p) {
-  return _parsepath(p, p.start);
-}
-/**
- *
- * @param {*} result  - The input result to process.
- * @param {*} startstring - The string to which the result is appended
- * @returns
- */
-export function _parsepath(result, startstring) {
-  let pathstring = startstring;
 
-  while (result.r != null) {
-    result = result.r;
-    pathstring += `,${result.start + 1}`;
-  }
-
-  return pathstring;
-}
 /**
  * returns edges from path for coloroing
  * @param {*} path - path from which the edgesshould be extracted
@@ -504,6 +487,12 @@ export class Graph {
 
     return newGraph;
   }
+  /**
+   * returns distance from x to y
+   * @param {} x starting vertex
+   * @param {} y ending vertex
+   * @returns weight of path from x to y infinity if it does not exist
+   */
   distance(x, y) {
     if (this.p_list[x][y].size() == 0) {
       return Infinity;
@@ -511,7 +500,12 @@ export class Graph {
 
     return this.p_list[x][y].front().weight;
   }
-
+  /**
+   * returns path from x to y
+   * @param {} x starting vertex
+   * @param {} y ending vertex
+   * @returns formated path  with all vertices
+   */
   path(x, y) {
     if (this.p_list[x][y].size() == 0) {
       return null;
@@ -519,7 +513,7 @@ export class Graph {
     let result = this.p_list[x][y].front();
     let pathstring = `Cesta (${result.start + 1}`;
 
-    pathstring = _parsepath(result, pathstring);
+    pathstring = parsePath(result, pathstring);
     pathstring += ')';
 
     return this.p_list[x][y].front();
@@ -561,7 +555,7 @@ export class Graph {
     modifyPlaybackStepLabel(
       labels,
       stepLabelCount++,
-      `inicializujem rad Q s cestou {${_parsepath(initialPath, initialPath.start + 1)}}`
+      `inicializujem rad Q s cestou {${parsePath(initialPath, initialPath.start + 1)}}`
     );
 
     if (!Q.includes(initialPath)) {
@@ -583,7 +577,7 @@ export class Graph {
       modifyPlaybackStepLabel(
         labels,
         stepLabelCount++,
-        `odstránim cestu {${_parsepath(p, p.start + 1)}} z Q`
+        `odstránim cestu {${parsePath(p, p.start + 1)}} z Q`
       );
       saveGraphState(this, [p], initialPathColor);
       if (p.start === p.end && p.l === null && p.r === null) {
@@ -593,7 +587,7 @@ export class Graph {
       if (!p) continue;
       console.log('cleanup', p.L);
       const neighbors = [...(p.L || []), ...(p.R || [])];
-      let paths = neighbors.map((p) => `{${_parsepath(p, p.start + 1)}},`);
+      let paths = neighbors.map((p) => `{${parsePath(p, p.start + 1)}},`);
 
       for (const p_xy of neighbors) {
         if (!p_xy) continue;
@@ -611,7 +605,7 @@ export class Graph {
         modifyPlaybackStepLabel(
           labels,
           stepLabelCount++,
-          `pridám cestu {${_parsepath(p_xy, p_xy.start + 1)}} do Q`
+          `pridám cestu {${parsePath(p_xy, p_xy.start + 1)}} do Q`
         );
 
         if (!Q.includes(p_xy)) {
@@ -649,13 +643,13 @@ export class Graph {
           modifyPlaybackStepLabel(
             labels,
             stepLabelCount++,
-            `Odstránim cestu {${_parsepath(p_xy, p_xy.start + 1)}} z prioritného radu lokálne najkratších ciest`
+            `Odstránim cestu {${parsePath(p_xy, p_xy.start + 1)}} z prioritného radu lokálne najkratších ciest`
           );
 
-          line += `odstráň {${_parsepath(p_xy, p_xy.start + 1)}} z P(${p_xy.start + 1},${p_xy.end + 1})`;
+          line += `odstráň {${parsePath(p_xy, p_xy.start + 1)}} z P(${p_xy.start + 1},${p_xy.end + 1})`;
 
           if (p_xy.r) {
-            line += `,L(${_parsepath(p_xy.r, p_xy.r.start + 1)})`;
+            line += `,L(${parsePath(p_xy.r, p_xy.r.start + 1)})`;
             p_xy.r.L = (p_xy.r.L || []).filter((x) => x !== p_xy);
             const before = initialPathColor.get(pathSignature(p_xy.r));
             initialPathColor.set(pathSignature(p_xy.r), 'blue');
@@ -673,7 +667,7 @@ export class Graph {
             modifyPlaybackStepLabel(
               labels,
               stepLabelCount++,
-              `Odstránim cestu {${_parsepath(p_xy, p_xy.start + 1)}} zo zoznamu lokálne najkratších predĺžení cesty (${_parsepath(p_xy.r, p_xy.r.start + 1)})`
+              `Odstránim cestu {${parsePath(p_xy, p_xy.start + 1)}} zo zoznamu lokálne najkratších predĺžení cesty (${parsePath(p_xy.r, p_xy.r.start + 1)})`
             );
             if (before != undefined) {
               initialPathColor.set(pathSignature(p_xy.r), before);
@@ -682,7 +676,7 @@ export class Graph {
             }
           }
           if (p_xy.l) {
-            line += `,R(${_parsepath(p_xy.l, p_xy.l.start + 1)})`;
+            line += `,R(${parsePath(p_xy.l, p_xy.l.start + 1)})`;
             p_xy.l.R = (p_xy.l.R || []).filter((x) => x !== p_xy);
             p_xy.r.L = (p_xy.r.L || []).filter((x) => x !== p_xy);
             const before = initialPathColor.get(pathSignature(p_xy.l));
@@ -701,7 +695,7 @@ export class Graph {
             modifyPlaybackStepLabel(
               labels,
               stepLabelCount++,
-              `Odstránim cestu {${_parsepath(p_xy, p_xy.start + 1)}} zo zoznamu lokálne najkratších predĺžení cesty (${_parsepath(p_xy.l, p_xy.l.start + 1)})`
+              `Odstránim cestu {${parsePath(p_xy, p_xy.start + 1)}} zo zoznamu lokálne najkratších predĺžení cesty (${parsePath(p_xy.l, p_xy.l.start + 1)})`
             );
             if (before != undefined) {
               initialPathColor.set(pathSignature(p_xy.l), before);
@@ -726,10 +720,10 @@ export class Graph {
             // also keep your P marker
             map.set(`P${p_xy.start}-${p_xy.end}`, 'red');
 
-            shortest += `odstráň {${_parsepath(p_xy, p_xy.start + 1)}} z P*(${p_xy.start + 1},${p_xy.end + 1})`;
+            shortest += `odstráň {${parsePath(p_xy, p_xy.start + 1)}} z P*(${p_xy.start + 1},${p_xy.end + 1})`;
             this.p_star_list[p_xy.start][p_xy.end].remove((el) => el === p_xy);
             if (p_xy.r) {
-              shortest += `,L*(${_parsepath(p_xy.r, p_xy.r.start + 1)})`;
+              shortest += `,L*(${parsePath(p_xy.r, p_xy.r.start + 1)})`;
               p_xy.r.L_star = (p_xy.r.L_star || []).filter((x) => x !== p_xy);
               const before = initialPathColor.get(pathSignature(p_xy.r));
               initialPathColor.set(pathSignature(p_xy.r), 'blue');
@@ -748,7 +742,7 @@ export class Graph {
               modifyPlaybackStepLabel(
                 labels,
                 stepLabelCount++,
-                `Odstránim cestu {${_parsepath(p_xy, p_xy.start + 1)}} zo zoznamu najkratších predĺžení cesty (${_parsepath(p_xy.r, p_xy.r.start + 1)})`
+                `Odstránim cestu {${parsePath(p_xy, p_xy.start + 1)}} zo zoznamu najkratších predĺžení cesty (${parsePath(p_xy.r, p_xy.r.start + 1)})`
               );
               if (before != undefined) {
                 initialPathColor.set(pathSignature(p_xy.r), before);
@@ -757,7 +751,7 @@ export class Graph {
               }
             }
             if (p_xy.l) {
-              shortest += `,R*(${_parsepath(p_xy.l, p_xy.l.start + 1)})`;
+              shortest += `,R*(${parsePath(p_xy.l, p_xy.l.start + 1)})`;
               p_xy.l.R_star = (p_xy.l.R_star || []).filter((x) => x !== p_xy);
               const before = initialPathColor.get(pathSignature(p_xy.l));
               initialPathColor.set(pathSignature(p_xy.l), 'blue');
@@ -776,7 +770,7 @@ export class Graph {
               modifyPlaybackStepLabel(
                 labels,
                 stepLabelCount++,
-                `Odstránim cestu {${_parsepath(p_xy, p_xy.start + 1)}} zo zoznamu najkratších predĺžení cesty (${_parsepath(p_xy.l, p_xy.l.start + 1)})`
+                `Odstránim cestu {${parsePath(p_xy, p_xy.start + 1)}} zo zoznamu najkratších predĺžení cesty (${parsePath(p_xy.l, p_xy.l.start + 1)})`
               );
               if (before != undefined) {
                 initialPathColor.set(pathSignature(p_xy.l), before);
@@ -1095,7 +1089,7 @@ export class Graph {
         );
         saveFixupStep(
           1,
-          `pridávam cestu {${_parsepath(P.front(), P.front().start + 1)}} do H`,
+          `pridávam cestu {${parsePath(P.front(), P.front().start + 1)}} do H`,
           addedPaths,
           pathColors
         );
@@ -1132,7 +1126,7 @@ export class Graph {
       );
       saveFixupStep(
         2,
-        `vyberiem cestu {${_parsepath(path_xy, path_xy.start + 1)}} z H`,
+        `vyberiem cestu {${parsePath(path_xy, path_xy.start + 1)}} z H`,
         addedPaths,
         pathColors
       );
@@ -1164,7 +1158,7 @@ export class Graph {
         pathColors.set(pathSignature(path_xy), 'green');
         saveFixupStep(
           2,
-          `pridávam cestu {${_parsepath(path_xy, path_xy.start + 1)}} do P*(${path_xy.start + 1},${path_xy.end + 1})`,
+          `pridávam cestu {${parsePath(path_xy, path_xy.start + 1)}} do P*(${path_xy.start + 1},${path_xy.end + 1})`,
           addedPaths,
           pathColors
         );
@@ -1183,13 +1177,17 @@ export class Graph {
           stepcounter++;
           saveFixupStep(
             2,
-            `pridávam cestu {${_parsepath(path_xy, path_xy.start + 1)}} do pravého predlženia R*({${_parsepath(path_xy.l, path_xy.l.start + 1)}})`,
+            `pridávam cestu {${parsePath(path_xy, path_xy.start + 1)}} do pravého predlženia R*({${parsePath(path_xy.l, path_xy.l.start + 1)}})`,
             addedPaths,
             new Map(pathColors)
           );
           pathColors.delete(pathSignature(path_xy.l));
         }
-        if (!path_xy.r?.L_star?.some((p) => pathKey(p) === pathKey(path_xy))) {
+        if (
+          !path_xy.r?.L_star?.some(
+            (p) => parsePath(p, p.start) === parsePath(path_xy, path_xy.start)
+          )
+        ) {
           path_xy.r?.L_star?.push(path_xy);
           pathColors.set(pathSignature(path_xy.r), 'blue');
 
@@ -1205,7 +1203,7 @@ export class Graph {
           stepcounter++;
           saveFixupStep(
             2,
-            `pridávam cestu {${_parsepath(path_xy, path_xy.start + 1)}} do lavého predlženia L*({${_parsepath(path_xy.r, path_xy.r.start + 1)}})`,
+            `pridávam cestu {${parsePath(path_xy, path_xy.start + 1)}} do lavého predlženia L*({${parsePath(path_xy.r, path_xy.r.start + 1)}})`,
             addedPaths,
             new Map(pathColors)
           );
@@ -1223,7 +1221,7 @@ export class Graph {
         // also keep your P marker
         map.set(`P${path_xy.start}-${path_xy.end}`, 'green');
 
-        let paths = (path_xy.l?.L_star || []).map((p) => `{${_parsepath(p, p.start + 1)}},`);
+        let paths = (path_xy.l?.L_star || []).map((p) => `{${parsePath(p, p.start + 1)}},`);
 
         for (const path_new_xb of path_xy.l?.L_star || []) {
           let path_new_xy = new Path(path_new_xb.start, path_xy.end);
@@ -1250,7 +1248,7 @@ export class Graph {
 
           saveFixupStep(
             2,
-            `vytváram cestu {${_parsepath(path_new_xy, path_new_xy.start + 1)}} zlučením ciest  {${_parsepath(this.p_list[path_new_xb.start][path_xy.start].front(), this.p_list[path_new_xb.start][path_xy.start].front().start + 1)}} a {${_parsepath(path_xy, path_xy.start + 1)}}s váhou ${path_new_xy.weight} a skráteniami l({${_parsepath(path_new_xy.l, path_new_xy.l.start + 1)}}) a r({${_parsepath(path_new_xy.r, path_new_xy.r.start + 1)}})`,
+            `vytváram cestu {${parsePath(path_new_xy, path_new_xy.start + 1)}} zlučením ciest  {${parsePath(this.p_list[path_new_xb.start][path_xy.start].front(), this.p_list[path_new_xb.start][path_xy.start].front().start + 1)}} a {${parsePath(path_xy, path_xy.start + 1)}}s váhou ${path_new_xy.weight} a skráteniami l({${parsePath(path_new_xy.l, path_new_xy.l.start + 1)}}) a r({${parsePath(path_new_xy.r, path_new_xy.r.start + 1)}})`,
             [path_new_xy, this.p_list[path_new_xb.start][path_xy.start].front(), path_xy],
             new Map([
               [pathSignature(path_new_xy), 'green'],
@@ -1273,7 +1271,7 @@ export class Graph {
           stepcounter++;
           saveFixupStep(
             2,
-            `pridávam cestu {${_parsepath(path_new_xy, path_new_xy.start + 1)}} do P(${path_new_xy.start + 1},${path_new_xy.end + 1}) a predĺženia cesty L({${_parsepath(path_xy, path_xy.start + 1)}}), R({${_parsepath(path_new_xb, path_new_xb.start + 1)}}) a H`,
+            `pridávam cestu {${parsePath(path_new_xy, path_new_xy.start + 1)}} do P(${path_new_xy.start + 1},${path_new_xy.end + 1}) a predĺženia cesty L({${parsePath(path_xy, path_xy.start + 1)}}), R({${parsePath(path_new_xb, path_new_xb.start + 1)}}) a H`,
             [path_new_xy, path_xy, path_new_xb],
             new Map([
               [pathSignature(path_new_xy), 'green'],
@@ -1334,7 +1332,7 @@ export class Graph {
           map.set(`P${path_new_xy.start}-${path_new_xy.end}`, 'green');
         }
 
-        paths = (path_xy.r?.R_star || []).map((p) => `{${_parsepath(p, p.start + 1)}},`);
+        paths = (path_xy.r?.R_star || []).map((p) => `{${parsePath(p, p.start + 1)}},`);
 
         for (const path_a_new_y of path_xy.r?.R_star || []) {
           console.log('has r');
@@ -1380,7 +1378,7 @@ export class Graph {
           stepcounter++;
           saveFixupStep(
             2,
-            `vytváram cestu {${_parsepath(path_x_new_y, path_x_new_y.start + 1)}} zlučením ciest {${_parsepath(path_xy, path_xy.start + 1)}} a {${_parsepath(this.p_list[path_xy.end][path_a_new_y.end].front(), this.p_list[path_xy.end][path_a_new_y.end].front().start + 1)}} s váhou ${path_x_new_y.weight} a skráteniami l({${_parsepath(path_x_new_y.l, path_x_new_y.l.start + 1)}}) a r({${_parsepath(path_x_new_y.r, path_x_new_y.r.start + 1)}})`,
+            `vytváram cestu {${parsePath(path_x_new_y, path_x_new_y.start + 1)}} zlučením ciest {${parsePath(path_xy, path_xy.start + 1)}} a {${parsePath(this.p_list[path_xy.end][path_a_new_y.end].front(), this.p_list[path_xy.end][path_a_new_y.end].front().start + 1)}} s váhou ${path_x_new_y.weight} a skráteniami l({${parsePath(path_x_new_y.l, path_x_new_y.l.start + 1)}}) a r({${parsePath(path_x_new_y.r, path_x_new_y.r.start + 1)}})`,
             [
               path_x_new_y,
               path_x_new_y.l,
@@ -1408,7 +1406,7 @@ export class Graph {
           stepcounter++;
           saveFixupStep(
             2,
-            `pridávam cestu {${_parsepath(path_x_new_y, path_x_new_y.start + 1)}} do P(${path_x_new_y.start + 1},${path_x_new_y.end + 1}) a predĺženia cesty L({${_parsepath(path_a_new_y, path_a_new_y.start + 1)}}), R({${_parsepath(path_xy, path_xy.start + 1)}}) a H`,
+            `pridávam cestu {${parsePath(path_x_new_y, path_x_new_y.start + 1)}} do P(${path_x_new_y.start + 1},${path_x_new_y.end + 1}) a predĺženia cesty L({${parsePath(path_a_new_y, path_a_new_y.start + 1)}}), R({${parsePath(path_xy, path_xy.start + 1)}}) a H`,
             [path_x_new_y, path_a_new_y, path_xy],
             new Map([
               [pathSignature(path_x_new_y), 'green'],

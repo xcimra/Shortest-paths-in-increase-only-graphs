@@ -13,7 +13,12 @@ export function formatWeight(value) {
 
   return value === Infinity ? 'infinity' : value;
 }
-
+/**
+ *
+ * @param {*} result  - The input result to process.
+ * @param {*} startString - The string to which the result is appended
+ * @returns
+ */
 export function parsePath(result, startString) {
   let pathString = startString;
 
