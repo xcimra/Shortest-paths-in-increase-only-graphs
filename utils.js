@@ -62,3 +62,59 @@ export function applyWeightUpdates(input, target) {
     target[Number(vertex) - 1] = parseWeightValue(weight);
   });
 }
+/**
+ * returns edges from path for coloroing
+ * @param {*} path - path from which the edgesshould be extracted
+ * @returns list of edges
+ */
+export function getEdgesFromPath(path) {
+  let edges = [];
+
+  // full path edge (shortcut like 1-3)
+  edges.push(`${path.start}-${path.end}`);
+
+  // walk through the chain using r
+  let current = path;
+
+  while (current.r != null) {
+    const next = current.r;
+
+    // edge between consecutive nodes
+    if (!edges.includes(`${current.start}-${next.start}`)) {
+      console.log(`${current.start}-${next.start}`);
+      edges.push(`${current.start}-${next.start}`);
+    }
+
+    current = next;
+  }
+
+  return edges;
+}
+
+/**
+ * based on ids given check if path already exists in RBT
+ * @param {*} a path 1
+ * @param {*} b path 2
+ * @returns 0 if equal othervise 1 or -1
+ */
+export function comparePath(a, b) {
+  // Handle null l
+  if (a.l == null && b.l != null) return -1;
+  if (a.l != null && b.l == null) return 1;
+
+  if (a.l != null && b.l != null) {
+    if (a.l.id < b.l.id) return -1;
+    if (a.l.id > b.l.id) return 1;
+  }
+
+  // Handle null r
+  if (a.r == null && b.r != null) return -1;
+  if (a.r != null && b.r == null) return 1;
+
+  if (a.r != null && b.r != null) {
+    if (a.r.id < b.r.id) return -1;
+    if (a.r.id > b.r.id) return 1;
+  }
+
+  return 0;
+}

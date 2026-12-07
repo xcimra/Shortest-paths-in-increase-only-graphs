@@ -1,5 +1,6 @@
 import { Graph } from './graph.js';
-import { formatWeight, parsePath, parseWeightValue, applyWeightUpdates } from './utils.js';
+import { GraphManager } from './graphManager.js';
+import { formatWeight, parsePath } from './utils.js';
 export let graph = null;
 export const labels = [];
 export const colorlabels = [];
@@ -223,7 +224,7 @@ function showInitialModePopup() {
       sizeButtons.style.gap = '10px';
       sizeButtons.style.flexWrap = 'wrap';
 
-/**
+      /**
        * Builds a sample weighted adjacency matrix for the requested graph size.
        * @param {*} size - number of vertices
        * @returns {number[][]}
@@ -1321,30 +1322,6 @@ async function showName() {
 }
 
 /**
- * Calculates and displays the distance between two graph vertices.
- * @param {*} x - one-based start vertex
- * @param {*} y - one-based end vertex
- * @returns {void}
- */
-function getdistance(x, y) {
-  if (!checkinput(x) || !checkinput(y)) {
-    return;
-  }
-
-  x = parseInt(x) - 1;
-  y = parseInt(y) - 1;
-  if (x >= graph.V || y >= graph.V) {
-    alert('vyplnte správne začiatočný a koncový vrchol');
-    return;
-  }
-
-  const result = graph.distance(x, y);
-  showVertexResult(
-    `Vzdialenosť medzi vrcholmi ${x + 1} a ${y + 1} je ${result === Infinity ? 'nekonečno' : result}.`
-  );
-}
-
-/**
  * Replaces the vertex dialog form with a result message.
  * @param {*} message - result text to display
  * @returns {void}
@@ -1387,34 +1364,6 @@ function askForVertices(callback) {
   submitButton.textContent = callback === getdistance ? 'Zobraziť vzdialenosť' : 'Zobraziť cestu';
   dialog.showModal();
   startInput.focus();
-}
-
-/**
- * Finds and displays a path between two graph vertices.
- * @param {*} x - one-based start vertex
- * @param {*} y - one-based end vertex
- * @returns {void}
- */
-function getpath(x, y) {
-  if (!checkinput(x) || !checkinput(y)) {
-    return;
-  }
-  x = parseInt(x) - 1;
-  y = parseInt(y) - 1;
-  if (x >= graph.V || y >= graph.V) {
-    alert('vyplnte správne začiatočný a koncový vrchol');
-    return;
-  }
-
-  let result = graph.path(x, y);
-
-  if (result == null) {
-    showVertexResult(`Cesta medzi vrcholmi ${x + 1} a ${y + 1} neexistuje.`);
-    return;
-  }
-
-  const pathstring = parsePath(result, String(result.start + 1)).replace(/,/g, ', ');
-  showVertexResult(`Cesta medzi vrcholmi ${x + 1} a ${y + 1} vedie cez vrcholy ${pathstring}.`);
 }
 
 /**
@@ -1510,135 +1459,6 @@ function selectUpdateMode(mode) {
 }
 
 /**
- * Validates and applies an increase-only graph update.
- * @param {*} v - one-based vertex to update
- * @param {*} win - incoming or edge weight update input
- * @param {*} wout - outgoing or edge weight update input
- * @returns {boolean}
- */
-function doupdate(v, win, wout) {
-  if (!checkinput(v)) {
-    return false;
-  }
-  if (v - 1 >= graph.V) {
-    alert('zle zadany vrchol');
-    return false;
-  }
-
-  const v_start = parseInt(v) - 1;
-  if (isNaN(v_start)) {
-    alert('zadajte spravne meno vrcholu');
-    return false;
-  }
-  let w;
-  if (currentMode == 'hrana') {
-    const resultIn = Array(numVertices).fill(Infinity);
-    const resultOut = Array(numVertices).fill(Infinity);
-
-    // load CURRENT graph values
-    for (let i = 0; i < numVertices; i++) {
-      let temp = [];
-      while (!graph.p_list[v_start][i].isEmpty()) {
-        let potential_path = graph.p_list[v_start][i].dequeue();
-        temp.push(potential_path);
-        if (
-          potential_path.start == potential_path.end ||
-          (potential_path.l.start === potential_path.l.end &&
-            potential_path.r.start === potential_path.r.end)
-        ) {
-          resultIn[i] = potential_path.weight;
-          break;
-        }
-      }
-
-      for (const path of temp) {
-        graph.p_list[v_start][i].enqueue(path);
-      }
-      temp = [];
-      while (!graph.p_list[i][v_start].isEmpty()) {
-        let potential_path = graph.p_list[i][v_start].dequeue();
-        temp.push(potential_path);
-        if (
-          potential_path.start == potential_path.end ||
-          (potential_path.l.start === potential_path.l.end &&
-            potential_path.r.start === potential_path.r.end)
-        ) {
-          resultOut[i] = potential_path.weight;
-          break;
-        }
-      }
-
-      for (const path of temp) {
-        graph.p_list[i][v_start].enqueue(path);
-      }
-    }
-    try {
-      applyWeightUpdates(win, resultIn);
-      if (resultIn[v_start] == Infinity) {
-        resultIn[v_start] = 0;
-      }
-
-      applyWeightUpdates(wout, resultOut);
-    } catch (e) {
-      alert('zly vstup');
-      return false;
-    }
-    w = [resultIn, resultOut];
-    if (resultOut[v_start] == Infinity) {
-      resultOut[v_start] = 0;
-    }
-  } else {
-/**
-     * Parses a comma-separated list of graph weight values.
-     * @param {*} str - comma-separated weight text
-     * @returns {number[]|null}
-     */
-    const parseArray = (str) => {
-      try {
-        // error
-        return str.split(',').map((value) => parseWeightValue(value));
-      } catch (e) {
-        alert('Zlý vstup');
-        return null;
-      }
-    };
-
-    const inArr = parseArray(win);
-    const outArr = parseArray(wout);
-
-    if (!inArr || !outArr) return false;
-
-    w = [inArr, outArr];
-  }
-  const decreasedEdge = findWeightDecrease(v_start, w);
-  if (decreasedEdge) {
-    alert(
-      `Zníženie váhy hrany ${decreasedEdge.from + 1} → ${decreasedEdge.to + 1} nie je povolené.`
-    );
-    return false;
-  }
-
-  try {
-    graph.update(v_start, w);
-  } catch (error) {
-    if (error.cause) {
-      alert(
-        'Update vytvára viacero najkratších ciest medzi vrcholmi ' +
-          `${error.cause[0]} a ${error.cause[1]}. Update bol zamietnutý.`
-      );
-      return false;
-    }
-    throw error;
-  }
-
-  restoreMainGraphPerspective();
-  resetShortestQueues();
-  addUpdateCards(v_start);
-  updateCytoscapeEdges(graph);
-  return true;
-}
-
-/**
  * Checks whether a path is currently present in a queue.
  * @param {*} path - path to find
  * @param {*} queue - queue to search
@@ -1686,7 +1506,7 @@ export function saveGraphState(sourceGraph = graph, paths = [], colors = new Map
 
   const snapshotGraph = sourceGraph.clone();
 
-/**
+  /**
    * Creates a stable string signature for a path and its right chain.
    * @param {*} path - path object to identify
    * @returns {string}
@@ -1702,7 +1522,7 @@ export function saveGraphState(sourceGraph = graph, paths = [], colors = new Map
     return signature;
   };
 
-/**
+  /**
    * Maps a live path to the matching path in a cloned snapshot graph.
    * @param {*} path - path from the live graph
    * @returns {Object|null}
@@ -1915,7 +1735,7 @@ export function updateCytoscapeEdgesCode(
     }
   }
 
-/**
+  /**
    * Returns an explicit playback color for a path from the supplied color map.
    * @param {*} path - path whose color is requested
    * @returns {string|null}
@@ -2058,6 +1878,50 @@ export function updateCytoscapeEdgesCode(
 
   cy.resize();
   cy.fit(undefined, 30);
+}
+
+const graphManager = new GraphManager({
+  getGraph: () => graph,
+  getCurrentMode: () => currentMode,
+  getNumVertices: () => numVertices,
+  checkinput,
+  findWeightDecrease,
+  restoreMainGraphPerspective,
+  resetShortestQueues,
+  addUpdateCards,
+  updateCytoscapeEdges,
+  showVertexResult,
+});
+
+/**
+ * Delegates distance calculation to the graph manager.
+ * @param {*} x - one-based start vertex
+ * @param {*} y - one-based end vertex
+ * @returns {void}
+ */
+function getdistance(x, y) {
+  return graphManager.getdistance(x, y);
+}
+
+/**
+ * Delegates path lookup to the graph manager.
+ * @param {*} x - one-based start vertex
+ * @param {*} y - one-based end vertex
+ * @returns {void}
+ */
+function getpath(x, y) {
+  return graphManager.getpath(x, y);
+}
+
+/**
+ * Delegates a graph update to the graph manager.
+ * @param {*} v - one-based vertex to update
+ * @param {*} win - incoming or edge weight update input
+ * @param {*} wout - outgoing or edge weight update input
+ * @returns {boolean} whether the update was applied
+ */
+function doupdate(v, win, wout) {
+  return graphManager.doupdate(v, win, wout);
 }
 
 window.showName = showName;
