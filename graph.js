@@ -1,11 +1,6 @@
 import { MinPriorityQueue } from 'https://cdn.skypack.dev/@datastructures-js/priority-queue';
 import { RBTree } from 'https://cdn.jsdelivr.net/npm/bintrees@1.0.2/+esm';
-import {
-  saveGraphState,
-  modifyPlaybackStepLabel,
-  labels,
-  assignPlaybackStepSquareLabel,
-} from './main.js';
+import { StepsUI } from './stepsUI.js';
 import { parsePath, getEdgesFromPath, comparePath } from './utils.js';
 /**
  * @class represents path between two vetices
@@ -492,7 +487,7 @@ export class Graph {
     initialPathColor.set(pathSignature(initialPath), 'green');
 
     let stepLabelCount = 0;
-    assignPlaybackStepSquareLabel(
+    StepsUI.assignPlaybackStepSquareLabel(
       stepLabelCount,
       'cleanup',
       'Jednovrcholová cesta v rade',
@@ -501,9 +496,9 @@ export class Graph {
       false,
       false
     );
-    saveGraphState(this, [initialPath], initialPathColor);
-    modifyPlaybackStepLabel(
-      labels,
+    StepsUI.saveGraphState(this, [initialPath], initialPathColor);
+    StepsUI.modifyPlaybackStepLabel(
+      StepsUI.labels,
       stepLabelCount++,
       `inicializujem rad Q s cestou {${parsePath(initialPath, initialPath.start + 1)}}`
     );
@@ -514,7 +509,7 @@ export class Graph {
 
     while (Q.length !== 0) {
       const p = Q.shift(); // match deque  FIFO behavior
-      assignPlaybackStepSquareLabel(
+      StepsUI.assignPlaybackStepSquareLabel(
         stepLabelCount,
         'cleanup',
         'Odstránená cesta z radu',
@@ -524,12 +519,12 @@ export class Graph {
         false
       );
       initialPathColor.set(pathSignature(p), 'red');
-      modifyPlaybackStepLabel(
-        labels,
+      StepsUI.modifyPlaybackStepLabel(
+        StepsUI.labels,
         stepLabelCount++,
         `odstránim cestu {${parsePath(p, p.start + 1)}} z Q`
       );
-      saveGraphState(this, [p], initialPathColor);
+      StepsUI.saveGraphState(this, [p], initialPathColor);
       if (p.start === p.end && p.l === null && p.r === null) {
         initialPathColor.delete(pathSignature(p));
       }
@@ -542,7 +537,7 @@ export class Graph {
       for (const p_xy of neighbors) {
         if (!p_xy) continue;
         initialPathColor.set(pathSignature(p_xy), 'green');
-        assignPlaybackStepSquareLabel(
+        StepsUI.assignPlaybackStepSquareLabel(
           stepLabelCount,
           'cleanup',
           'Nájdená cesta pridaná do radu',
@@ -551,9 +546,9 @@ export class Graph {
           false,
           false
         );
-        saveGraphState(this, [p_xy], initialPathColor);
-        modifyPlaybackStepLabel(
-          labels,
+        StepsUI.saveGraphState(this, [p_xy], initialPathColor);
+        StepsUI.modifyPlaybackStepLabel(
+          StepsUI.labels,
           stepLabelCount++,
           `pridám cestu {${parsePath(p_xy, p_xy.start + 1)}} do Q`
         );
@@ -580,7 +575,7 @@ export class Graph {
           this.p_list[p_xy.start][p_xy.end].remove((el) => el === p_xy);
           this.p_star_list_duplicate_check[p_xy.start][p_xy.end].remove({ l: p_xy.l, r: p_xy.r });
           initialPathColor.set(pathSignature(p_xy), 'red');
-          assignPlaybackStepSquareLabel(
+          StepsUI.assignPlaybackStepSquareLabel(
             stepLabelCount,
             'cleanup',
             'Odstránená cesta',
@@ -589,9 +584,9 @@ export class Graph {
             false,
             false
           );
-          saveGraphState(this, [p_xy], initialPathColor);
-          modifyPlaybackStepLabel(
-            labels,
+          StepsUI.saveGraphState(this, [p_xy], initialPathColor);
+          StepsUI.modifyPlaybackStepLabel(
+            StepsUI.labels,
             stepLabelCount++,
             `Odstránim cestu {${parsePath(p_xy, p_xy.start + 1)}} z prioritného radu lokálne najkratších ciest`
           );
@@ -603,7 +598,7 @@ export class Graph {
             p_xy.r.L = (p_xy.r.L || []).filter((x) => x !== p_xy);
             const before = initialPathColor.get(pathSignature(p_xy.r));
             initialPathColor.set(pathSignature(p_xy.r), 'blue');
-            assignPlaybackStepSquareLabel(
+            StepsUI.assignPlaybackStepSquareLabel(
               stepLabelCount,
               'cleanup',
               'Odstránená cesta',
@@ -613,9 +608,9 @@ export class Graph {
               false,
               false
             );
-            saveGraphState(this, [p_xy], initialPathColor);
-            modifyPlaybackStepLabel(
-              labels,
+            StepsUI.saveGraphState(this, [p_xy], initialPathColor);
+            StepsUI.modifyPlaybackStepLabel(
+              StepsUI.labels,
               stepLabelCount++,
               `Odstránim cestu {${parsePath(p_xy, p_xy.start + 1)}} zo zoznamu lokálne najkratších predĺžení cesty (${parsePath(p_xy.r, p_xy.r.start + 1)})`
             );
@@ -631,7 +626,7 @@ export class Graph {
             p_xy.r.L = (p_xy.r.L || []).filter((x) => x !== p_xy);
             const before = initialPathColor.get(pathSignature(p_xy.l));
             initialPathColor.set(pathSignature(p_xy.l), 'blue');
-            assignPlaybackStepSquareLabel(
+            StepsUI.assignPlaybackStepSquareLabel(
               stepLabelCount,
               'cleanup',
               'Odstránená cesta',
@@ -641,9 +636,9 @@ export class Graph {
               false,
               false
             );
-            saveGraphState(this, [p_xy], initialPathColor);
-            modifyPlaybackStepLabel(
-              labels,
+            StepsUI.saveGraphState(this, [p_xy], initialPathColor);
+            StepsUI.modifyPlaybackStepLabel(
+              StepsUI.labels,
               stepLabelCount++,
               `Odstránim cestu {${parsePath(p_xy, p_xy.start + 1)}} zo zoznamu lokálne najkratších predĺžení cesty (${parsePath(p_xy.l, p_xy.l.start + 1)})`
             );
@@ -678,7 +673,7 @@ export class Graph {
               const before = initialPathColor.get(pathSignature(p_xy.r));
               initialPathColor.set(pathSignature(p_xy.r), 'blue');
 
-              assignPlaybackStepSquareLabel(
+              StepsUI.assignPlaybackStepSquareLabel(
                 stepLabelCount,
                 'cleanup',
                 'Odstránená cesta',
@@ -688,9 +683,9 @@ export class Graph {
                 false,
                 false
               );
-              saveGraphState(this, [p_xy], initialPathColor);
-              modifyPlaybackStepLabel(
-                labels,
+              StepsUI.saveGraphState(this, [p_xy], initialPathColor);
+              StepsUI.modifyPlaybackStepLabel(
+                StepsUI.labels,
                 stepLabelCount++,
                 `Odstránim cestu {${parsePath(p_xy, p_xy.start + 1)}} zo zoznamu najkratších predĺžení cesty (${parsePath(p_xy.r, p_xy.r.start + 1)})`
               );
@@ -706,7 +701,7 @@ export class Graph {
               const before = initialPathColor.get(pathSignature(p_xy.l));
               initialPathColor.set(pathSignature(p_xy.l), 'blue');
 
-              assignPlaybackStepSquareLabel(
+              StepsUI.assignPlaybackStepSquareLabel(
                 stepLabelCount,
                 'cleanup',
                 'Odstránená cesta',
@@ -716,9 +711,9 @@ export class Graph {
                 false,
                 false
               );
-              saveGraphState(this, [p_xy], initialPathColor);
-              modifyPlaybackStepLabel(
-                labels,
+              StepsUI.saveGraphState(this, [p_xy], initialPathColor);
+              StepsUI.modifyPlaybackStepLabel(
+                StepsUI.labels,
                 stepLabelCount++,
                 `Odstránim cestu {${parsePath(p_xy, p_xy.start + 1)}} zo zoznamu najkratších predĺžení cesty (${parsePath(p_xy.l, p_xy.l.start + 1)})`
               );
@@ -740,9 +735,10 @@ export class Graph {
 
   fixup(v, w) {
     console.log('fixup', v, w);
-    const fixupLabels = labels.fixup || (labels.fixup = [[], [], []]);
+    const fixupLabels = StepsUI.labels.fixup || (StepsUI.labels.fixup = [[], [], []]);
     fixupLabels.forEach((phaseLabels) => (phaseLabels.length = 0));
     this.fixupSnapshots = [[], [], []];
+    this.fixupGoalSnapshots = [null, null, null];
     const pathSignature = (path) => {
       let signature = `${path.start}-${path.end}`;
       let current = path;
@@ -753,23 +749,29 @@ export class Graph {
       return signature;
     };
     const saveFixupStep = (phaseIndex, label, paths, colors = new Map()) => {
-      const snapshot = saveGraphState(this, paths || [], colors);
+      const snapshot = StepsUI.saveGraphState(this, paths || [], colors);
       this.savedStates.pop();
       this.fixupSnapshots[phaseIndex].push(snapshot);
-      modifyPlaybackStepLabel(
+      StepsUI.modifyPlaybackStepLabel(
         fixupLabels[phaseIndex],
         this.fixupSnapshots[phaseIndex].length - 1,
         label
       );
     };
+    const saveFixupGoal = (phaseIndex, paths = [], colors = new Map()) => {
+      const snapshot = StepsUI.saveGraphState(this, paths, colors);
+      this.savedStates.pop();
+      this.fixupGoalSnapshots[phaseIndex] = snapshot;
+      return snapshot;
+    };
 
-    this.fixupPhase1(v, w, pathSignature, saveFixupStep);
+    this.fixupPhase1(v, w, pathSignature, saveFixupStep, saveFixupGoal);
     const H = this.fixupPhase2(saveFixupStep, pathSignature);
     this.fixupPhase3(H, saveFixupStep, pathSignature);
   }
 
   // ---------- phase 1 ----------
-  fixupPhase1(v, w, pathSignature, saveFixupStep) {
+  fixupPhase1(v, w, pathSignature, saveFixupStep, saveFixupGoal) {
     const from = w[0].filter((a) => a !== Infinity);
     const to = w[1].filter((a) => a !== Infinity);
 
@@ -795,7 +797,7 @@ export class Graph {
         fixupOneColors.set(pathSignature(path), 'green');
         addedPaths.push(path);
         const pathColors = new Map([[pathSignature(path), 'green']]);
-        assignPlaybackStepSquareLabel(
+        StepsUI.assignPlaybackStepSquareLabel(
           phaseOneCounter++,
           'fixup-1',
           'Vytvorená hrana',
@@ -813,7 +815,7 @@ export class Graph {
         );
         addedPaths.push(path.l);
         pathColors.set(pathSignature(path.l), 'blue');
-        assignPlaybackStepSquareLabel(
+        StepsUI.assignPlaybackStepSquareLabel(
           phaseOneCounter++,
           'fixup-1',
           'Vytvorená hrana',
@@ -832,7 +834,7 @@ export class Graph {
         );
         pathColors.set(pathSignature(path.r), 'blue');
         pathColors.delete(pathSignature(path.l));
-        assignPlaybackStepSquareLabel(
+        StepsUI.assignPlaybackStepSquareLabel(
           phaseOneCounter++,
           'fixup-1',
           'Vytvorená hrana',
@@ -851,7 +853,7 @@ export class Graph {
           pathColors
         );
         pathColors.set(pathSignature(path.l), 'blue');
-        assignPlaybackStepSquareLabel(
+        StepsUI.assignPlaybackStepSquareLabel(
           phaseOneCounter++,
           'fixup-1',
           'Vytvorená hrana',
@@ -868,7 +870,7 @@ export class Graph {
           addedPaths,
           pathColors
         );
-        assignPlaybackStepSquareLabel(
+        StepsUI.assignPlaybackStepSquareLabel(
           phaseOneCounter++,
           'fixup-1',
           'Vytvorená hrana',
@@ -906,7 +908,7 @@ export class Graph {
         fixupOneColors.set(pathSignature(path), 'green');
         addedPaths.push(path);
         const pathColors = new Map([[pathSignature(path), 'green']]);
-        assignPlaybackStepSquareLabel(
+        StepsUI.assignPlaybackStepSquareLabel(
           phaseOneCounter++,
           'fixup-1',
           'Vytvorená hrana',
@@ -923,7 +925,7 @@ export class Graph {
         );
         addedPaths.push(path.l);
         pathColors.set(pathSignature(path.l), 'blue');
-        assignPlaybackStepSquareLabel(
+        StepsUI.assignPlaybackStepSquareLabel(
           phaseOneCounter++,
           'fixup-1',
           'Vytvorená hrana',
@@ -943,7 +945,7 @@ export class Graph {
         );
         pathColors.set(pathSignature(path.r), 'blue');
         pathColors.delete(pathSignature(path.l));
-        assignPlaybackStepSquareLabel(
+        StepsUI.assignPlaybackStepSquareLabel(
           phaseOneCounter++,
           'fixup-1',
           'Vytvorená hrana',
@@ -962,7 +964,7 @@ export class Graph {
           pathColors
         );
         pathColors.set(pathSignature(path.l), 'blue');
-        assignPlaybackStepSquareLabel(
+        StepsUI.assignPlaybackStepSquareLabel(
           phaseOneCounter++,
           'fixup-1',
           'Vytvorená hrana',
@@ -979,7 +981,7 @@ export class Graph {
           addedPaths,
           pathColors
         );
-        assignPlaybackStepSquareLabel(
+        StepsUI.assignPlaybackStepSquareLabel(
           phaseOneCounter++,
           'fixup-1',
           'Vytvorená hrana',
@@ -1003,10 +1005,11 @@ export class Graph {
         this.p_list[u][v].enqueue(path);
         this.p_star_list_duplicate_check[u][v].insert({ l: path.l, r: path.r });
         addedPaths.push(path);
+        pathColors.delete(pathSignature(path.l), 'blue');
+        pathColors.delete(pathSignature(path.r), 'blue');
       }
     }
-
-    saveFixupStep(0, `pridávam všetky aktualizované hrany`, fixupOnePaths, fixupOneColors);
+    saveFixupGoal(0, fixupOnePaths, fixupOneColors);
   }
 
   // ---------- phase 2 ----------
@@ -1028,7 +1031,7 @@ export class Graph {
 
         addedPaths.push(P.front());
         pathColors.set(pathSignature(P.front()), 'green');
-        assignPlaybackStepSquareLabel(
+        StepsUI.assignPlaybackStepSquareLabel(
           phaseTwoCounter++,
           'fixup-2',
           'Cesty v rade H',
@@ -1065,7 +1068,7 @@ export class Graph {
     while (!H.isEmpty()) {
       const path_xy = H.dequeue();
       addedPaths.push(path_xy);
-      assignPlaybackStepSquareLabel(
+      StepsUI.assignPlaybackStepSquareLabel(
         stepcounter,
         'fixup-3',
         'cesty s pridaným predĺžením',
@@ -1095,7 +1098,7 @@ export class Graph {
         console.log(path_xy);
         console.log(this.p_star_list[path_xy.start][path_xy.end]);
         this.p_star_list[path_xy.start][path_xy.end].enqueue(path_xy);
-        assignPlaybackStepSquareLabel(
+        StepsUI.assignPlaybackStepSquareLabel(
           stepcounter,
           'fixup-3',
           'Novoobjavená najkratšia cesta',
@@ -1115,7 +1118,7 @@ export class Graph {
         if (path_xy.l?.R_star?.indexOf(path_xy) == -1) {
           path_xy.l?.R_star?.push(path_xy);
           pathColors.set(pathSignature(path_xy.l), 'blue');
-          assignPlaybackStepSquareLabel(
+          StepsUI.assignPlaybackStepSquareLabel(
             stepcounter,
             'fixup-3',
             'Cesta s pridaným predĺžením',
@@ -1141,7 +1144,7 @@ export class Graph {
           path_xy.r?.L_star?.push(path_xy);
           pathColors.set(pathSignature(path_xy.r), 'blue');
 
-          assignPlaybackStepSquareLabel(
+          StepsUI.assignPlaybackStepSquareLabel(
             stepcounter,
             'fixup-3',
             'Cesta s pridaným predĺžením',
@@ -1183,7 +1186,7 @@ export class Graph {
 
           path_new_xy.l = path_new_xb;
           path_new_xy.r = path_xy;
-          assignPlaybackStepSquareLabel(
+          StepsUI.assignPlaybackStepSquareLabel(
             stepcounter,
             'fixup-3',
             'Nová Cesta',
@@ -1207,7 +1210,7 @@ export class Graph {
             ])
           );
 
-          assignPlaybackStepSquareLabel(
+          StepsUI.assignPlaybackStepSquareLabel(
             stepcounter,
             'fixup-3',
             'Nová Cesta',
@@ -1314,7 +1317,7 @@ export class Graph {
           this.p_list[path_x_new_y.start][path_x_new_y.end].enqueue(path_x_new_y);
           discoveredFixup3Colors.set(pathSignature(path_x_new_y), 'green');
 
-          assignPlaybackStepSquareLabel(
+          StepsUI.assignPlaybackStepSquareLabel(
             stepcounter,
             'fixup-3',
             'Nová Cesta',
@@ -1342,7 +1345,7 @@ export class Graph {
               [pathSignature(path_xy), 'blue'],
             ])
           );
-          assignPlaybackStepSquareLabel(
+          StepsUI.assignPlaybackStepSquareLabel(
             stepcounter,
             'fixup-3',
             'Nová Cesta',
@@ -1407,7 +1410,7 @@ export class Graph {
 
   update(v, w) {
     const graphBeforeCleanup = this.clone();
-    labels.length = 0;
+    StepsUI.labels.length = 0;
     const updatedMatrix = this.edgeMatrix.map((row) => [...row]);
     for (let u = 0; u < this.V; u++) {
       if (u === v) continue;
@@ -1427,6 +1430,7 @@ export class Graph {
     this.cleanupOriginal = graphBeforeCleanup;
     this.cleanupSnapshot = this.clone();
     this.fixupSnapshots = [];
+    this.fixupGoalSnapshots = [null, null, null];
     this.fixup(v, w);
   }
 }

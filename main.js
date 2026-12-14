@@ -1,11 +1,18 @@
 import { Graph } from './graph.js';
 import { GraphManager } from './graphManager.js';
+import { StepsUI } from './stepsUI.js';
 import { formatWeight, parsePath } from './utils.js';
 export let graph = null;
-export const labels = [];
+export const labels = StepsUI.labels;
 export const colorlabels = [];
-export const squareLabelSnapshots = [];
+export const squareLabelSnapshots = StepsUI.squareLabelSnapshots;
 export let cy;
+
+export const assignPlaybackStepSquareLabel = StepsUI.assignPlaybackStepSquareLabel.bind(StepsUI);
+export const modifyPlaybackStepLabel = StepsUI.modifyPlaybackStepLabel.bind(StepsUI);
+export const changeSquareAppearance = StepsUI.changeSquareAppearance.bind(StepsUI);
+export const saveSquareLabelState = StepsUI.saveSquareLabelState.bind(StepsUI);
+export const drawSquareLabelsFromPlayback = StepsUI.drawSquareLabelsFromPlayback.bind(StepsUI);
 let ctr = 0;
 let node1;
 let numVertices = null;
@@ -285,291 +292,6 @@ function showInitialModePopup() {
   });
 }
 
-const squareData = [
-  { title: '', label: 'Square A', color: '#ff6b6b' },
-  { title: '', label: 'Square B', color: '#ffd166' },
-  { title: '', label: 'Square C', color: '#7bd389' },
-  { title: '', label: 'Cesta s predĺžením', color: 'blue' },
-];
-
-const squarePhaseStates = {
-  cleanup: [],
-  'fixup-1': [],
-  'fixup-2': [],
-  'fixup-3': [],
-};
-
-/**
- * Normalizes a cleanup or fixup phase name to a valid square-state key.
- * @param {*} phase - phase name supplied by playback
- * @returns {string|null}
- */
-function normalizeSquarePhase(phase = 'cleanup') {
-  if (phase == null || phase === '') return 'cleanup';
-
-  const value = String(phase).trim().toLowerCase();
-  if (value === 'cleanup') return 'cleanup';
-  if (value.startsWith('fixup')) {
-    const match = value.match(/fixup[-_ ]?(\d+)/);
-    if (match) return `fixup-${match[1]}`;
-  }
-
-  return null;
-}
-/**
- * saves state of Legend
- * @param {*} stepValue -current step numeber
- * @param {*} phase -cleanup or fixup-1,fixup-2,fixup-3
- * @param {*} labelC -additional label
- * @param {*} LabelD -additional label
- * @param {*} colorC -additional labelC color (labelD is always blue)
- * @param {*} hiddenA -hides LabelA
- * @param {*} hiddenB -hides LabelB
- * @param {*} hiddenC -hides LabelC
- * @param {*} hiddenD -hides LabelD
-
- * @returns
- */
-export function assignPlaybackStepSquareLabel(
-  stepValue,
-  phase,
-  labelC,
-  colorC,
-  hiddenA = false,
-  hiddenB = false,
-  hiddenC = false,
-  hiddenD = true,
-  labelD = null
-) {
-  let index = Number(stepValue);
-  let resolvedPhase = normalizeSquarePhase(phase) ?? 'cleanup';
-
-  if (!Number.isInteger(index) || index < 0) return squarePhaseStates;
-  if (!squarePhaseStates[resolvedPhase]) squarePhaseStates[resolvedPhase] = [];
-
-  const state = [
-    {
-      label: 'Najkratšie cesty',
-      color: '#999',
-      hidden: !!hiddenA,
-    },
-    {
-      label: 'Lokálne najkratšie cesty',
-      color: '#FF851B',
-      hidden: !!hiddenB,
-    },
-    {
-      label: typeof labelC === 'string' ? labelC : '',
-      color: typeof colorC === 'string' ? colorC : '#999',
-      hidden: !!hiddenC,
-    },
-    {
-      label: labelD === null ? 'Cesta s predĺžením' : labelD,
-      color: 'blue',
-      hidden: !!hiddenD,
-    },
-  ];
-
-  squarePhaseStates[resolvedPhase][index] = state;
-  state.forEach((squareState, squareIndex) => {
-    changeSquareAppearance(squareIndex, squareState.label, squareState.color, squareState.hidden);
-  });
-  saveSquareLabelState(index, state, resolvedPhase);
-  return state;
-}
-/**
- * helper function of assignPlaybackStepSquareLabel changes appearance one square in legend
- * @param {*} index -number of square
- * @param {*} label -new label
- * @param {*} color -new color
- * @param {*} hidden - if the square is supposed to be hidden
- * @returns
- */
-/**
- * Changes the label, color, and visibility of one legend square.
- * @param {*} index - zero-based square index
- * @param {*} label - new square label
- * @param {*} color - new square color
- * @param {*} hidden - whether the square is hidden
- * @returns {void}
- */
-export function changeSquareAppearance(index, label, color, hidden = false) {
-  const squareIndex = Number(index);
-  const square = squareData[squareIndex];
-  if (!square) return;
-
-  if (typeof label !== 'undefined') {
-    square.label = String(label);
-  }
-
-  if (typeof color !== 'undefined') {
-    square.color = String(color);
-  }
-
-  const row = document.querySelector(`[data-square-index="${squareIndex}"]`);
-  if (!row) return;
-
-  const preview = row.querySelector('.square-preview');
-  const labelNode = row.querySelector('.square-label');
-
-  if (preview) preview.style.backgroundColor = square.color;
-  if (labelNode) labelNode.textContent = square.label;
-
-  row.style.display = hidden ? 'none' : 'flex';
-}
-
-/**
- * Saves the current or supplied legend state for a playback step.
- * @param {*} stepNumber - zero-based step number
- * @param {*} stateOverride - optional complete square-state array
- * @param {*} phase - optional playback phase
- * @returns {Array}
- */
-export function saveSquareLabelState(stepNumber, stateOverride = null, phase = null) {
-  const index = Number(stepNumber);
-  if (!Number.isInteger(index) || index < 0) return squareLabelSnapshots;
-
-  const snapshot = Array.isArray(stateOverride)
-    ? stateOverride.slice(0, squareData.length)
-    : squareData.map((square) => ({
-        label: square.label,
-        color: square.color,
-        hidden:
-          document.querySelector(`[data-square-index="${squareData.indexOf(square)}"]`)?.style
-            .display === 'none',
-      }));
-
-  const resolvedPhase = normalizeSquarePhase(phase) ?? 'cleanup';
-  if (squarePhaseStates[resolvedPhase]) {
-    squarePhaseStates[resolvedPhase][index] = snapshot;
-  }
-
-  squareLabelSnapshots[index] = snapshot;
-  return squareLabelSnapshots;
-}
-
-/**
- * Restores the legend labels and colors for a playback step and applies them to the panel.
- * @param {*} playbackLabels - array of labels associated with the playback step
- * @param {*} stepNumber - zero-based step number
- * @param {*} phase - playback phase such as cleanup or fixup-1
- * @returns {Array}
- */
-export function drawSquareLabelsFromPlayback(
-  playbackLabels = [],
-  stepNumber = 0,
-  phase = 'cleanup'
-) {
-  if (!Array.isArray(playbackLabels)) return [];
-
-  const safeIndex = Number(stepNumber);
-  if (!Number.isInteger(safeIndex) || safeIndex < 0) return playbackLabels;
-
-  const resolvedPhase = normalizeSquarePhase(phase) ?? 'cleanup';
-  const phaseState = Array.isArray(squarePhaseStates[resolvedPhase]?.[safeIndex])
-    ? squarePhaseStates[resolvedPhase][safeIndex]
-    : null;
-
-  if (phaseState) {
-    phaseState.forEach((squareState, idx) => {
-      changeSquareAppearance(idx, squareState.label, squareState.color, squareState.hidden);
-    });
-    saveSquareLabelState(safeIndex, phaseState, resolvedPhase);
-    return playbackLabels;
-  }
-
-  const labelsToApply = playbackLabels.slice(0, squareData.length);
-  labelsToApply.forEach((label, idx) => {
-    const currentColor = squareData[idx]?.color || '#999';
-    if (typeof label === 'string' && label.trim()) {
-      changeSquareAppearance(idx, label, currentColor);
-    }
-  });
-
-  saveSquareLabelState(
-    safeIndex,
-    labelsToApply.map((label, idx) => ({
-      label: typeof label === 'string' ? label : squareData[idx]?.label || '',
-      color: squareData[idx]?.color || '#999',
-      hidden: false,
-    })),
-    resolvedPhase
-  );
-
-  return playbackLabels;
-}
-
-/**
- * Creates the legend rows in the color-square panel.
- * @returns {void}
- */
-function initSquarePanel() {
-  const panel = document.getElementById('color-square-panel');
-  if (!panel) return;
-
-  panel.innerHTML = '';
-
-  squareData.forEach((square, index) => {
-    const row = document.createElement('div');
-    row.className = 'square-item';
-    row.dataset.squareIndex = String(index);
-
-    const preview = document.createElement('div');
-    preview.className = 'square-preview';
-    preview.style.backgroundColor = square.color;
-
-    const info = document.createElement('div');
-    info.className = 'square-info';
-
-    const title = document.createElement('div');
-    title.className = 'square-title';
-    title.textContent = square.title;
-
-    const label = document.createElement('div');
-    label.className = 'square-label';
-    label.textContent = square.label;
-
-    info.appendChild(title);
-    info.appendChild(label);
-    row.appendChild(preview);
-    row.appendChild(info);
-    panel.appendChild(row);
-  });
-}
-
-window.addEventListener('DOMContentLoaded', () => {
-  initSquarePanel();
-
-  // 🔥 expose to HTML
-
-  window.changeSquareAppearance = changeSquareAppearance;
-  window.assignPlaybackStepSquareLabel = assignPlaybackStepSquareLabel;
-  window.modifyPlaybackStepLabel = modifyPlaybackStepLabel;
-});
-
-/**
- * Replaces the label stored for a playback step.
- * @param {*} labels - array of playback labels
- * @param {*} stepNumber - zero-based step number
- * @param {*} newLabel - replacement label
- * @returns {Array}
- */
-export function modifyPlaybackStepLabel(labels, stepNumber, newLabel) {
-  if (!Array.isArray(labels)) return [];
-
-  const index = Number(stepNumber);
-  if (!Number.isInteger(index) || index < 0) return labels;
-
-  labels[index] = newLabel;
-  //drawSquareLabelsFromPlayback(labels, index);
-  return labels;
-}
-
-/**
- * Builds the display label for a playback step.
- * @param {*} options - object containing phase, index, and isActive
- * @returns {string}
- */
 export function buildPlaybackStepLabel({ phase, index, isActive = false }) {
   const phaseKey = phase?.key ?? 'cleanup';
   const phaseNumber = phaseKey.startsWith('fixup-') ? Number(phaseKey.split('-')[1]) : null;
@@ -608,10 +330,10 @@ function restoreMainGraphPerspective() {
   const graphRadio = document.querySelector('input[name="cyPerspective"][value="graph"]');
   if (graphRadio) graphRadio.checked = true;
 
-  changeSquareAppearance(0, 'Najkratšie cesty', '#999', false);
-  changeSquareAppearance(1, 'Lokálne najkratšie cesty', '#FF851B', false);
-  changeSquareAppearance(2, '', '#7bd389', true);
-  changeSquareAppearance(3, 'Cesta s predĺžením', 'blue', true);
+  StepsUI.changeSquareAppearance(0, 'Najkratšie cesty', '#999', false);
+  StepsUI.changeSquareAppearance(1, 'Lokálne najkratšie cesty', '#FF851B', false);
+  StepsUI.changeSquareAppearance(2, '', '#7bd389', true);
+  StepsUI.changeSquareAppearance(3, 'Cesta s predĺžením', 'blue', true);
 
   if (graph) {
     updateCytoscapeEdges(graph);
@@ -631,6 +353,7 @@ const updateCardsApp = Vue.createApp({
         cleanupOriginal: graph.cleanupOriginal,
         cleanupLabels: labels.slice(),
         fixupSnapshots: graph.fixupSnapshots,
+        fixupGoalSnapshots: graph.fixupGoalSnapshots,
         savedStates: graph.savedStates,
         selected: null,
         phases: [
@@ -666,37 +389,43 @@ const updateCardsApp = Vue.createApp({
       document.getElementById('playback-workspace')?.classList.remove('is-hidden');
       if (phase.key === 'cleanup') {
         updateCytoscapeEdgesCode(update.cleanupSnapshot, null, update.cleanupOriginal);
-        changeSquareAppearance(0, 'Najkratšie cesty', '#999');
-        changeSquareAppearance(1, 'Lokálne najkratšie cesty', '#FF851B');
-        changeSquareAppearance(2, 'Odstránené cesty', 'red');
+        StepsUI.changeSquareAppearance(0, 'Najkratšie cesty', '#999');
+        StepsUI.changeSquareAppearance(1, 'Lokálne najkratšie cesty', '#FF851B');
+        StepsUI.changeSquareAppearance(2, 'Odstránené cesty', 'red');
       } else {
         const phaseIndex = Number(phase.key.slice(-1)) - 1;
         const phaseSnapshots = update.fixupSnapshots?.[phaseIndex] || [];
-        const snapshot = phaseSnapshots[phaseSnapshots.length - 1];
+        const goalSnapshot = update.fixupGoalSnapshots?.[phaseIndex] || null;
+        const snapshot =
+          phase.key === 'fixup-1'
+            ? goalSnapshot || phaseSnapshots[phaseSnapshots.length - 1]
+            : phaseSnapshots[phaseSnapshots.length - 1];
         let baselineGraph = update.cleanupSnapshot?.graph || null;
 
         if (phase.key === 'fixup-2') {
-          const previousPhase = update.fixupSnapshots?.[0] || [];
-          const previousSnapshot = previousPhase[previousPhase.length - 1];
-          baselineGraph = previousSnapshot?.graph || baselineGraph;
+          baselineGraph =
+            update.fixupGoalSnapshots?.[0]?.graph ||
+            update.fixupSnapshots?.[0]?.[update.fixupSnapshots[0].length - 1]?.graph ||
+            baselineGraph;
         } else if (phase.key === 'fixup-3') {
-          const previousPhase = update.fixupSnapshots?.[1] || [];
-          const previousSnapshot = previousPhase[previousPhase.length - 1];
-          baselineGraph = previousSnapshot?.graph || baselineGraph;
+          baselineGraph =
+            update.fixupGoalSnapshots?.[1]?.graph ||
+            update.fixupSnapshots?.[1]?.[update.fixupSnapshots[1].length - 1]?.graph ||
+            baselineGraph;
         }
 
         if (phase.key === 'fixup-1') {
-          changeSquareAppearance(0, 'pridané hrany', 'green');
-          changeSquareAppearance(1, 'Lokálne najkratšie cesty', '#FF851B', true);
-          changeSquareAppearance(2, 'pridané hrany', 'green', true);
+          StepsUI.changeSquareAppearance(0, 'pridané hrany', 'green');
+          StepsUI.changeSquareAppearance(1, 'Lokálne najkratšie cesty', '#FF851B', true);
+          StepsUI.changeSquareAppearance(2, 'pridané hrany', 'green', true);
         } else if (phase.key === 'fixup-2') {
-          changeSquareAppearance(0, 'pridané hrany', 'green');
-          changeSquareAppearance(1, 'Lokálne najkratšie cesty', '#FF851B', true);
-          changeSquareAppearance(2, 'cesty pridané do radu H', 'green', true);
+          StepsUI.changeSquareAppearance(0, 'pridané hrany', 'green');
+          StepsUI.changeSquareAppearance(1, 'Lokálne najkratšie cesty', '#FF851B', true);
+          StepsUI.changeSquareAppearance(2, 'cesty pridané do radu H', 'green', true);
         } else if (phase.key === 'fixup-3') {
-          changeSquareAppearance(0, 'Najkratšie cesty', '#999');
-          changeSquareAppearance(1, 'Lokálne najkratšie cesty', '#FF851B');
-          changeSquareAppearance(2, 'Ostatné cesty', 'green');
+          StepsUI.changeSquareAppearance(0, 'Najkratšie cesty', '#999');
+          StepsUI.changeSquareAppearance(1, 'Lokálne najkratšie cesty', '#FF851B');
+          StepsUI.changeSquareAppearance(2, 'Ostatné cesty', 'green');
         }
         if (!snapshot) return;
         updateCytoscapeEdgesCode(
@@ -730,10 +459,10 @@ const updateCardsApp = Vue.createApp({
       });
       setPerspectiveControlsVisible(true);
       updateCytoscapeEdges(graph);
-      changeSquareAppearance(0, 'Najkratšie cesty', '#999', false);
-      changeSquareAppearance(1, 'Lokálne najkratšie cesty', '#FF851B', false);
-      changeSquareAppearance(2, '', '#7bd389', true);
-      changeSquareAppearance(3, 'Cesta s predĺžením', 'blue', true);
+      StepsUI.changeSquareAppearance(0, 'Najkratšie cesty', '#999', false);
+      StepsUI.changeSquareAppearance(1, 'Lokálne najkratšie cesty', '#FF851B', false);
+      StepsUI.changeSquareAppearance(2, '', '#7bd389', true);
+      StepsUI.changeSquareAppearance(3, 'Cesta s predĺžením', 'blue', true);
       this.closePlayback();
     },
     startPlayback(update, phase) {
@@ -759,7 +488,7 @@ const updateCardsApp = Vue.createApp({
       });
       const goal = this.getPhaseGoal(update, phase);
       setPerspectiveControlsVisible(false);
-      drawSquareLabelsFromPlayback(labels, this.currentStep, phase.key);
+      StepsUI.drawSquareLabelsFromPlayback(labels, this.currentStep, phase.key);
       this.player = {
         update,
         phase,
@@ -787,7 +516,7 @@ const updateCardsApp = Vue.createApp({
         this.currentStep++;
         this.updateWorkspaceStepList();
         renderSavedGraphState(this.player.saved[this.currentStep]);
-        drawSquareLabelsFromPlayback(labels, this.currentStep, this.player.phase.key);
+        StepsUI.drawSquareLabelsFromPlayback(labels, this.currentStep, this.player.phase.key);
       }
     },
     previousStep() {
@@ -795,7 +524,7 @@ const updateCardsApp = Vue.createApp({
         this.currentStep--;
         this.updateWorkspaceStepList();
         renderSavedGraphState(this.player.saved[this.currentStep]);
-        drawSquareLabelsFromPlayback(labels, this.currentStep, this.player.phase.key);
+        StepsUI.drawSquareLabelsFromPlayback(labels, this.currentStep, this.player.phase.key);
       }
     },
     updateWorkspaceStepList() {
@@ -1098,7 +827,7 @@ async function showName() {
   labels.fixup?.forEach((phaseLabels) => phaseLabels.splice(0));
   colorlabels.length = 0;
   squareLabelSnapshots.length = 0;
-  Object.values(squarePhaseStates).forEach((phaseStates) => phaseStates.splice(0));
+  Object.values(StepsUI.squarePhaseStates).forEach((phaseStates) => phaseStates.splice(0));
 
   const codeModeButton = document.getElementById('codemode');
   if (codeModeButton) codeModeButton.textContent = 'mód pozerania kódu';
@@ -1253,7 +982,7 @@ async function showName() {
       tooltip.innerHTML = `
       <strong style="color:#333;">Informácie o ceste</strong><br>
       <strong>Vrcholy</strong> ${parsePath(pathData, (pathData.start + 1).toString())}<br>
-      <strong>Weight:</strong> ${pathData.weight === Infinity ? '∞' : pathData.weight}<br>
+      <strong>Váha cesty:</strong> ${pathData.weight === Infinity ? '∞' : pathData.weight}<br>
       <hr style="border: 0; border-top: 1px solid #ddd; margin: 6px 0;">
       <strong>Skrátenie cesty o posledný vrchol (l):</strong> ${pathData.l === null ? 'neexistuje' : parsePath(pathData.l, (pathData.l.start + 1).toString())}<br>
       <strong>Skrátenie cesty o prvý vrchol (r):</strong> ${pathData.r === null ? 'neexistuje' : parsePath(pathData.r, (pathData.r.start + 1).toString())}<br>
@@ -1317,8 +1046,8 @@ async function showName() {
   console.log('square panel:', document.getElementById('color-square-panel'));
 
   console.log('square rows:', document.querySelectorAll('[data-square-index]'));
-  changeSquareAppearance(0, 'Najkratšie cesty', '#999', false);
-  changeSquareAppearance(1, 'Lokálne najkratšie cesty', '#FF851B', false);
+  StepsUI.changeSquareAppearance(0, 'Najkratšie cesty', '#999', false);
+  StepsUI.changeSquareAppearance(1, 'Lokálne najkratšie cesty', '#FF851B', false);
 }
 
 /**
@@ -1495,82 +1224,14 @@ function getPathEdgeColor(graph, path) {
 }
 
 /**
- * Clones and stores a graph state for playback or later restoration.
+ * Backward-compatible wrapper for graph-state snapshots.
  * @param {*} sourceGraph - graph to snapshot
- * @param {*} paths - paths to highlight in the snapshot
+ * @param {*} paths - paths to highlight
  * @param {*} colors - path-to-color mapping
  * @returns {Object|null}
  */
 export function saveGraphState(sourceGraph = graph, paths = [], colors = new Map()) {
-  if (!sourceGraph) return null;
-
-  const snapshotGraph = sourceGraph.clone();
-
-  /**
-   * Creates a stable string signature for a path and its right chain.
-   * @param {*} path - path object to identify
-   * @returns {string}
-   */
-  const pathSignature = (path) => {
-    if (!path) return '';
-    let signature = `${path.start}-${path.end}`;
-    let current = path;
-    while (current.r != null) {
-      current = current.r;
-      signature += `-${current.start}-${current.end}`;
-    }
-    return signature;
-  };
-
-  /**
-   * Maps a live path to the matching path in a cloned snapshot graph.
-   * @param {*} path - path from the live graph
-   * @returns {Object|null}
-   */
-  const mapPathToSnapshot = (path) => {
-    if (!path) return null;
-
-    for (let i = 0; i < snapshotGraph.V; i++) {
-      for (let j = 0; j < snapshotGraph.V; j++) {
-        const queue = snapshotGraph.p_list[i][j];
-        if (!queue || queue.isEmpty()) continue;
-
-        const match = queue
-          .toArray()
-          .find(
-            (candidate) =>
-              candidate &&
-              candidate.start === path.start &&
-              candidate.end === path.end &&
-              candidate.weight === path.weight &&
-              pathSignature(candidate) === pathSignature(path)
-          );
-
-        if (match) return match;
-      }
-    }
-
-    return path;
-  };
-
-  const savedState = {
-    graph: snapshotGraph,
-    paths: (Array.isArray(paths) ? paths : []).map(mapPathToSnapshot).filter(Boolean),
-    colors: colors instanceof Map ? new Map(colors) : new Map(Object.entries(colors || {})),
-  };
-
-  const targetGraphs = [sourceGraph];
-  if (graph && graph !== sourceGraph && Array.isArray(graph.savedStates)) {
-    targetGraphs.push(graph);
-  }
-
-  for (const targetGraph of targetGraphs) {
-    if (Array.isArray(targetGraph.savedStates)) {
-      targetGraph.savedStates.push(savedState);
-    }
-  }
-
-  return savedState;
+  return StepsUI.saveGraphState(sourceGraph, paths, colors, graph);
 }
 
 /**
@@ -1579,17 +1240,7 @@ export function saveGraphState(sourceGraph = graph, paths = [], colors = new Map
  * @returns {void}
  */
 export function renderSavedGraphState(savedState) {
-  if (!savedState?.graph) return;
-
-  updateCytoscapeEdgesCode(
-    savedState.graph,
-    null,
-    null,
-    null,
-    null,
-    savedState.paths,
-    savedState.colors
-  );
+  StepsUI.renderSavedGraphState(savedState, updateCytoscapeEdgesCode);
 }
 
 /**
