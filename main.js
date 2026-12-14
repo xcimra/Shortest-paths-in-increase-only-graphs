@@ -335,9 +335,7 @@ function restoreMainGraphPerspective() {
   StepsUI.changeSquareAppearance(2, '', '#7bd389', true);
   StepsUI.changeSquareAppearance(3, 'Cesta s predĺžením', 'blue', true);
 
-  if (graph) {
-    updateCytoscapeEdges(graph);
-  }
+  redrawGraphAfterLayout();
 }
 
 const updateCardsApp = Vue.createApp({
@@ -458,12 +456,12 @@ const updateCardsApp = Vue.createApp({
         update.selected = null;
       });
       setPerspectiveControlsVisible(true);
-      updateCytoscapeEdges(graph);
+      this.closePlayback();
       StepsUI.changeSquareAppearance(0, 'Najkratšie cesty', '#999', false);
       StepsUI.changeSquareAppearance(1, 'Lokálne najkratšie cesty', '#FF851B', false);
       StepsUI.changeSquareAppearance(2, '', '#7bd389', true);
       StepsUI.changeSquareAppearance(3, 'Cesta s predĺžením', 'blue', true);
-      this.closePlayback();
+      redrawGraphAfterLayout();
     },
     startPlayback(update, phase) {
       const phaseIndex = phase.key === 'cleanup' ? 0 : Number(phase.key.slice(-1)) - 1;
@@ -1711,11 +1709,17 @@ function setPerspectiveControlsVisible(isVisible) {
   document.querySelector('.graph-layout')?.classList.toggle('is-playing-back', !isVisible);
 }
 
+function redrawGraphAfterLayout() {
+  requestAnimationFrame(() => {
+    if (graph && cy) updateCytoscapeEdges(graph);
+  });
+}
+
 window.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('input[name="cyPerspective"]').forEach((radio) => {
     radio.addEventListener('change', function () {
       cyPerspective = this.value;
-      requestAnimationFrame(() => updateCytoscapeEdges(graph));
+      redrawGraphAfterLayout();
     });
   });
 
