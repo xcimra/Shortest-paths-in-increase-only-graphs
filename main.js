@@ -354,6 +354,7 @@ const updateCardsApp = Vue.createApp({
         cleanupSnapshot: graph.cleanupSnapshot,
         cleanupOriginal: graph.cleanupOriginal,
         cleanupLabels: labels.slice(),
+        fixupLabels: (labels.fixup || []).map((phaseLabels) => phaseLabels.slice()),
         fixupSnapshots: graph.fixupSnapshots,
         fixupGoalSnapshots: graph.fixupGoalSnapshots,
         savedStates: graph.savedStates,
@@ -402,7 +403,7 @@ const updateCardsApp = Vue.createApp({
           phase.key === 'fixup-1'
             ? goalSnapshot || phaseSnapshots[phaseSnapshots.length - 1]
             : phaseSnapshots[phaseSnapshots.length - 1];
-        let baselineGraph = update.cleanupSnapshot?.graph || null;
+        let baselineGraph = update.cleanupSnapshot || null;
 
         if (phase.key === 'fixup-2') {
           baselineGraph =
@@ -475,7 +476,9 @@ const updateCardsApp = Vue.createApp({
           : update.fixupSnapshots?.[phaseIndex] || [];
       if (!saved.length) return;
       const phaseLabels =
-        phase.key === 'cleanup' ? update.cleanupLabels || [] : labels.fixup?.[phaseIndex] || [];
+        phase.key === 'cleanup'
+          ? update.cleanupLabels || []
+          : update.fixupLabels?.[phaseIndex] || [];
       const initialState = saved[0];
       const steps = saved.map((state, index) =>
         buildPlaybackStepLabel({
