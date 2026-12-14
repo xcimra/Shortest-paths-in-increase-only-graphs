@@ -881,14 +881,16 @@ async function showName() {
       }
     }
   }
-  const nodeSize = Math.max(20, 120 / Math.sqrt(numVertices));
-  const fontSize = Math.max(10, nodeSize / 2);
+  const graphContainer = document.getElementById('cy');
+  const nodeSizeScale = Math.min(1, graphContainer.clientHeight / 400);
+  const nodeSize = Math.max(12, (120 / Math.sqrt(numVertices)) * nodeSizeScale);
+  const fontSize = Math.max(8, nodeSize / 2);
   if (cy) {
     cy.destroy();
     cy = null;
   }
   cy = cytoscape({
-    container: document.getElementById('cy'),
+    container: graphContainer,
     elements: elements,
 
     style: [
