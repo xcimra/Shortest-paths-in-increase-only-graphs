@@ -291,7 +291,11 @@ function showInitialModePopup() {
     document.body.appendChild(overlay);
   });
 }
-
+/**
+ * creates label for each step
+ * @param {*} param0
+ * @returns
+ */
 export function buildPlaybackStepLabel({ phase, index, isActive = false }) {
   const phaseKey = phase?.key ?? 'cleanup';
   const phaseNumber = phaseKey.startsWith('fixup-') ? Number(phaseKey.split('-')[1]) : null;
@@ -617,165 +621,6 @@ function getLoopGeometry(source, target, index, total) {
   };
 }
 
-/**
- * Creates a priority-queue card containing paths and their details.
- * @param {*} paths - paths shown in the card
- * @param {*} id - identifier used for the card
- * @returns {void}
- */
-function addPaths(paths, id) {
-  const panel = document.getElementById('panel');
-
-  const card = document.createElement('div');
-  card.className = 'card';
-  card.id = 'card-' + id;
-
-  card.innerHTML = `<h3>Prioritný rad ${id}</h3>`;
-
-  paths.forEach((path) => {
-    let pathstring = '{ ' + (path.start + 1);
-    pathstring = parsePath(path, pathstring);
-    pathstring += '}';
-
-    const button = document.createElement('button');
-    button.textContent = pathstring;
-
-    const left = path.l == null ? 'žiadna' : parsePath(path.l, (path.l.start + 1).toString() + ',');
-
-    const right =
-      path.r == null ? 'žiadna' : parsePath(path.r, (path.r.start + 1).toString() + ',');
-
-    const L =
-      path.L?.map((p) => parsePath(p, '{ ' + (p.start + 1).toString()) + '}').join(', ') ||
-      'žiadna';
-
-    const R =
-      path.R?.map((p) => parsePath(p, '{ ' + (p.start + 1).toString()) + '}').join(', ') ||
-      'žiadna';
-
-    const L_star =
-      path.L_star?.map((p) => parsePath(p, '{ ' + (p.start + 1).toString()) + '}').join(', ') ||
-      'žiadna';
-
-    const R_star =
-      path.R_star?.map((p) => parsePath(p, '{ ' + (p.start + 1).toString()) + '}').join(', ') ||
-      'žiadna';
-
-    button.onclick = () => {
-      alert(
-        `cesta: ${pathstring}\n` +
-          `váha: ${formatWeight(path.weight)}\n` +
-          `l: ${left}\n` +
-          `r: ${right}\n` +
-          `L: ${L}\n` +
-          `R: ${R}\n` +
-          `L*: ${L_star}\n` +
-          `R*: ${R_star}`
-      );
-    };
-
-    card.appendChild(button);
-  });
-
-  panel.appendChild(card);
-}
-/**
- * Creates controls for switching between shortest and locally shortest queues.
- * @returns {void}
- */
-function createRadioButtons() {
-  const panel = document.getElementById('panel');
-
-  const controls = document.createElement('div');
-  controls.id = 'controls';
-
-  // Radio 1
-  const labelL = document.createElement('label');
-  const radioL = document.createElement('input');
-  radioL.type = 'radio';
-  radioL.name = 'mode1';
-  radioL.value = 'NonL';
-
-  radioL.addEventListener('change', function () {
-    queueMode = this.value;
-    resetShortestQueues();
-  });
-
-  labelL.appendChild(radioL);
-  labelL.appendChild(document.createTextNode(' Najkratšie cesty'));
-
-  // Radio 2
-  const labelR = document.createElement('label');
-  const radioR = document.createElement('input');
-  radioR.type = 'radio';
-  radioR.name = 'mode1';
-  radioR.value = 'L';
-
-  radioR.addEventListener('change', function () {
-    queueMode = this.value;
-    resetLocallyShortestQueues();
-  });
-
-  labelR.appendChild(radioR);
-  labelR.appendChild(document.createTextNode(' Lokálne najkratšie cesty'));
-
-  controls.appendChild(labelL);
-  controls.appendChild(labelR);
-
-  panel.appendChild(controls);
-}
-/**
- * Rebuilds the panel containing shortest-path queues.
- * @returns {void}
- */
-function resetShortestQueues() {
-  document.getElementById('panel').innerHTML = '';
-  createRadioButtons();
-  for (let i = 0; i < graph.V; i++) {
-    for (let j = 0; j < graph.V; j++) {
-      let path = graph.p_list[i][j].front();
-      if (path != null) {
-        addPaths([path], (i + 1).toString() + ', ' + (j + 1).toString());
-      }
-    }
-  }
-}
-/**
- * Rebuilds the panel containing locally shortest-path queues.
- * @returns {void}
- */
-function resetLocallyShortestQueues() {
-  document.getElementById('panel').style.display = 'none';
-  document.getElementById('panel').innerHTML = '';
-  createRadioButtons();
-  for (let i = 0; i < graph.V; i++) {
-    for (let j = 0; j < graph.V; j++) {
-      let current = graph.p_list[i][j];
-      let whole = 'cesty: ';
-      let Q = [];
-
-      let is = false;
-      while (!current.isEmpty()) {
-        let path = current.dequeue();
-        is = true;
-        Q.push(path);
-
-        let pathstring = `{ ${path.start + 1}`;
-        pathstring = parsePath(path, pathstring);
-        pathstring += '},';
-
-        whole += pathstring;
-      }
-
-      if (Q.length != 0) {
-        addPaths(Q, (i + 1).toString() + ', ' + (j + 1).toString());
-      }
-
-      for (let k = 0; k < Q.length; k++) current.enqueue(Q[k]);
-    }
-  }
-}
-
 const tooltip = document.getElementById('path-tooltip');
 
 /**
@@ -838,8 +683,6 @@ async function showName() {
   const graphRadio = document.querySelector('input[name="cyPerspective"][value="graph"]');
   if (graphRadio) graphRadio.checked = true;
 
-  //resetShortestQueues();
-  resetLocallyShortestQueues();
   for (let i = 1; i <= numVertices; i++) {
     elements.push({
       data: { id: i.toString(), label: i.toString() },
@@ -1538,7 +1381,7 @@ const graphManager = new GraphManager({
   checkinput,
   findWeightDecrease,
   restoreMainGraphPerspective,
-  resetShortestQueues,
+
   addUpdateCards,
   updateCytoscapeEdges,
   showVertexResult,
@@ -1574,13 +1417,14 @@ function getpath(x, y) {
 function doupdate(v, win, wout) {
   return graphManager.doupdate(v, win, wout);
 }
-
+// sets up visibility for html handlers
 window.showName = showName;
 window.getdistance = getdistance;
 window.getpath = getpath;
 window.askForVertices = askForVertices;
 window.doupdate = doupdate;
 window.openUpdateDialog = openUpdateDialog;
+
 const updateDialog = document.getElementById('update-dialog');
 const updateForm = document.getElementById('update-form');
 document
@@ -1726,22 +1570,4 @@ window.addEventListener('DOMContentLoaded', () => {
   });
 
   setPerspectiveControlsVisible(true);
-});
-window.addEventListener('DOMContentLoaded', () => {
-  document.querySelectorAll('input[name="mode1"]').forEach((radio) => {
-    radio.addEventListener('change', function () {
-      if (graph == null) {
-        alert('zadajte najprv počet vrcholov');
-        return;
-      }
-      queueMode = this.value;
-      console.log(queueMode);
-      console.log('queueMode');
-      if (queueMode === 'L') {
-        resetLocallyShortestQueues();
-      } else {
-        resetShortestQueues();
-      }
-    });
-  });
 });

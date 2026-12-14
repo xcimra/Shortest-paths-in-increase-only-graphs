@@ -200,7 +200,6 @@ export class GraphManager {
     }
 
     restoreMainGraphPerspective();
-    resetShortestQueues();
     addUpdateCards(v_start);
     updateCytoscapeEdges(graph);
     return true;
