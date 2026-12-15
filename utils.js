@@ -59,7 +59,12 @@ export function applyWeightUpdates(input, target) {
       throw new Error('Invalid weight entry');
     }
 
-    target[Number(vertex) - 1] = parseWeightValue(weight);
+    const vertexNumber = Number(vertex.trim());
+    if (!Number.isInteger(vertexNumber) || vertexNumber < 1 || vertexNumber > target.length) {
+      throw new RangeError(`Vertex must be an integer from 1 to ${target.length}.`);
+    }
+
+    target[vertexNumber - 1] = parseWeightValue(weight);
   });
 }
 /**

@@ -148,7 +148,11 @@ export class GraphManager {
 
         applyWeightUpdates(wout, resultOut);
       } catch (e) {
-        alert('zly vstup');
+        if (e instanceof RangeError) {
+          alert(`Zadajte celé číslo vrcholu od 1 do ${graph.V}.`);
+        } else {
+          alert('zly vstup');
+        }
         return false;
       }
       w = [resultIn, resultOut];
@@ -163,10 +167,17 @@ export class GraphManager {
        */
       const parseArray = (str) => {
         try {
-          // error
-          return str.split(',').map((value) => parseWeightValue(value));
+          const values = str.split(',').map((value) => parseWeightValue(value));
+          if (values.length > graph.V) {
+            throw new RangeError('Too many vertex weights');
+          }
+          return values;
         } catch (e) {
-          alert('Zlý vstup');
+          if (e instanceof RangeError) {
+            alert(`Zadajte najviac ${graph.V} váh, jednu pre každý existujúci vrchol.`);
+          } else {
+            alert('Zlý vstup');
+          }
           return null;
         }
       };
