@@ -355,6 +355,12 @@ const updateCardsApp = Vue.createApp({
         cleanupOriginal: graph.cleanupOriginal,
         cleanupLabels: labels.slice(),
         fixupLabels: (labels.fixup || []).map((phaseLabels) => phaseLabels.slice()),
+        squarePhaseStates: Object.fromEntries(
+          Object.entries(StepsUI.squarePhaseStates).map(([phase, phaseStates]) => [
+            phase,
+            phaseStates.map((state) => state?.map((squareState) => ({ ...squareState }))),
+          ])
+        ),
         fixupSnapshots: graph.fixupSnapshots,
         fixupGoalSnapshots: graph.fixupGoalSnapshots,
         savedStates: graph.savedStates,
@@ -391,7 +397,7 @@ const updateCardsApp = Vue.createApp({
       if (targetElement) targetElement.textContent = this.getPhaseGoal(update, phase);
       document.getElementById('playback-workspace')?.classList.remove('is-hidden');
       if (phase.key === 'cleanup') {
-        updateCytoscapeEdgesCode(update.cleanupSnapshot, null, update.cleanupOriginal);
+        updateCytoscapeEdgesCode(update.cleanupSnapshot, null, update.cleanupOriginal, 'cleanup');
         StepsUI.changeSquareAppearance(0, 'Najkratšie cesty', '#999');
         StepsUI.changeSquareAppearance(1, 'Lokálne najkratšie cesty', '#FF851B');
         StepsUI.changeSquareAppearance(2, 'Odstránené cesty', 'red');
@@ -416,15 +422,14 @@ const updateCardsApp = Vue.createApp({
             update.fixupSnapshots?.[1]?.[update.fixupSnapshots[1].length - 1]?.graph ||
             baselineGraph;
         }
-
         if (phase.key === 'fixup-1') {
-          StepsUI.changeSquareAppearance(0, 'pridané hrany', 'green');
-          StepsUI.changeSquareAppearance(1, 'Lokálne najkratšie cesty', '#FF851B', true);
-          StepsUI.changeSquareAppearance(2, 'pridané hrany', 'green', true);
+          StepsUI.changeSquareAppearance(0, 'Najkratšie cesty', '#999');
+          StepsUI.changeSquareAppearance(1, 'Lokálne najkratšie cesty', '#FF851B');
+          StepsUI.changeSquareAppearance(2, 'pridané hrany', 'green');
         } else if (phase.key === 'fixup-2') {
-          StepsUI.changeSquareAppearance(0, 'pridané hrany', 'green');
-          StepsUI.changeSquareAppearance(1, 'Lokálne najkratšie cesty', '#FF851B', true);
-          StepsUI.changeSquareAppearance(2, 'cesty pridané do radu H', 'green', true);
+          StepsUI.changeSquareAppearance(0, 'Najkratšie cesty', '#999');
+          StepsUI.changeSquareAppearance(1, 'Lokálne najkratšie cesty', '#FF851B');
+          StepsUI.changeSquareAppearance(2, 'cesty pridané do radu H', 'green');
         } else if (phase.key === 'fixup-3') {
           StepsUI.changeSquareAppearance(0, 'Najkratšie cesty', '#999');
           StepsUI.changeSquareAppearance(1, 'Lokálne najkratšie cesty', '#FF851B');
@@ -493,7 +498,13 @@ const updateCardsApp = Vue.createApp({
       });
       const goal = this.getPhaseGoal(update, phase);
       setPerspectiveControlsVisible(false);
-      StepsUI.drawSquareLabelsFromPlayback(labels, this.currentStep, phase.key);
+      this.currentStep = 0;
+      StepsUI.drawSquareLabelsFromPlayback(
+        labels,
+        this.currentStep,
+        phase.key,
+        update.squarePhaseStates
+      );
       this.player = {
         update,
         phase,
@@ -501,7 +512,6 @@ const updateCardsApp = Vue.createApp({
         saved,
         goal,
       };
-      this.currentStep = 0;
       document.getElementById('playback-workspace')?.classList.remove('is-hidden');
       const targetElement = document.getElementById('playback-target');
       const stepsElement = document.getElementById('playback-steps');
@@ -521,7 +531,12 @@ const updateCardsApp = Vue.createApp({
         this.currentStep++;
         this.updateWorkspaceStepList();
         renderSavedGraphState(this.player.saved[this.currentStep]);
-        StepsUI.drawSquareLabelsFromPlayback(labels, this.currentStep, this.player.phase.key);
+        StepsUI.drawSquareLabelsFromPlayback(
+          labels,
+          this.currentStep,
+          this.player.phase.key,
+          this.player.update.squarePhaseStates
+        );
       }
     },
     previousStep() {
@@ -529,7 +544,12 @@ const updateCardsApp = Vue.createApp({
         this.currentStep--;
         this.updateWorkspaceStepList();
         renderSavedGraphState(this.player.saved[this.currentStep]);
-        StepsUI.drawSquareLabelsFromPlayback(labels, this.currentStep, this.player.phase.key);
+        StepsUI.drawSquareLabelsFromPlayback(
+          labels,
+          this.currentStep,
+          this.player.phase.key,
+          this.player.update.squarePhaseStates
+        );
       }
     },
     updateWorkspaceStepList() {

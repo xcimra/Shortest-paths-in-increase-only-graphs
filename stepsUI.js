@@ -116,15 +116,20 @@ export class StepsUI {
     return StepsUI.squareLabelSnapshots;
   }
 
-  static drawSquareLabelsFromPlayback(playbackLabels = [], stepNumber = 0, phase = 'cleanup') {
+  static drawSquareLabelsFromPlayback(
+    playbackLabels = [],
+    stepNumber = 0,
+    phase = 'cleanup',
+    squarePhaseStates = StepsUI.squarePhaseStates
+  ) {
     if (!Array.isArray(playbackLabels)) return [];
 
     const safeIndex = Number(stepNumber);
     if (!Number.isInteger(safeIndex) || safeIndex < 0) return playbackLabels;
 
     const resolvedPhase = StepsUI.normalizeSquarePhase(phase) ?? 'cleanup';
-    const phaseState = Array.isArray(StepsUI.squarePhaseStates[resolvedPhase]?.[safeIndex])
-      ? StepsUI.squarePhaseStates[resolvedPhase][safeIndex]
+    const phaseState = Array.isArray(squarePhaseStates[resolvedPhase]?.[safeIndex])
+      ? squarePhaseStates[resolvedPhase][safeIndex]
       : null;
 
     if (phaseState) {
