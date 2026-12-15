@@ -591,7 +591,6 @@ const updateCardsApp = Vue.createApp({
             <span class="player-kicker">Prehrávanie</span>
             <h3>{{ player.phase.title }}</h3>
           </div>
-          <button type="button" class="player-close" @click="closePlayback" aria-label="Zavrieť prehrávač">x</button>
         </div>
         <div class="target-label"><span>Cieľ</span><strong>{{ player.goal }}</strong></div>
         <div class="steps-panel">
@@ -619,6 +618,8 @@ document.addEventListener('click', (event) => {
   if (clickedInsideUpdateApp || clickedInsidePlayback || clickedInsidePerspective) {
     return;
   }
+
+  if (updateCardsApp?.player) return;
 
   const hasStaticPreview = updateCardsApp?.updates?.some((update) => update.selected);
   if (hasStaticPreview) {
